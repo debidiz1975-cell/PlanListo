@@ -102,6 +102,10 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .steps li{border:2px solid var(--line);border-radius:99px;padding:6px 14px;font-weight:700;color:var(--muted);overflow-wrap:anywhere}
 .steps li.done{border-color:var(--good);color:var(--good);background:var(--good-bg)}
 .steps li.now{border-color:var(--accent);color:var(--accent)}
+.how-t{font-size:1.15rem;margin:0 0 10px}
+.how{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.how li{display:flex;gap:12px;align-items:center;font-size:1.05rem;line-height:1.35}
+.how .n{flex:none;width:34px;height:34px;border-radius:50%;background:var(--cta);color:var(--cta-fg);font-weight:800;display:flex;align-items:center;justify-content:center}
 .strip{list-style:none;margin:0;padding:0;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px}
 .strip li{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;position:relative;font-weight:700;color:var(--muted);font-size:.95rem;line-height:1.2;min-width:0}
 .strip li+li::before{content:"";position:absolute;top:19px;right:calc(50% + 24px);left:calc(-50% + 24px);height:3px;background:var(--line)}
@@ -230,6 +234,14 @@ details.panel>summary{cursor:pointer;font-family:var(--font-display);font-weight
   </div>
 
   <div id="home" class="stack" hidden>
+    <section id="how" aria-labelledby="t-how" hidden>
+      <h2 id="t-how" class="how-t">Así funciona</h2>
+      <ol class="how">
+        <li><span class="n" aria-hidden="true">1</span><span>Elegís qué resolver y a quiénes invitás.</span></li>
+        <li><span class="n" aria-hidden="true">2</span><span>Mandás el enlace por WhatsApp. Nadie instala nada.</span></li>
+        <li><span class="n" aria-hidden="true">3</span><span>Cada uno vota y PlanListo te muestra la mejor opción.</span></li>
+      </ol>
+    </section>
     <button type="button" id="newBtn" class="big">＋ Nuevo plan</button>
 
     <section class="panel" id="newBox" aria-labelledby="t-kind" hidden>
@@ -1429,6 +1441,14 @@ let lastPlanShown = null;
 /* ---------- cuenta con email (opcional) ---------- */
 // Sirve para ver los mismos planes desde cualquier celular o computadora. La app anda igual sin cuenta.
 const EMAIL_KEY = 'planlisto-email', ACCT_KEY = 'planlisto-acct-exists';
+const SRC_KEY = 'planlisto-src';
+// Si el enlace trae ?f=nombre (por ejemplo, el de un anuncio), lo recordamos para saber de dónde llegó quien arma un plan.
+function captureSource() {
+  try {
+    const f = new URLSearchParams(location.search).get('f');
+    if (f && /^[a-z0-9_-]{1,24}$/i.test(f) && !lsGet(SRC_KEY)) lsSet(SRC_KEY, f.toLowerCase());
+  } catch (e) {}
+}
 let acct = { open: false, email: '', mode: 'idle', msg: '', ok: '', busy: false }; // mode: idle | sent | confirm
 function lsGet(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
 function lsSet(k, v) { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) {} }
@@ -1600,6 +1620,7 @@ let newOpen = false;
 let homeLoaded = false;
 const haveHome = () => (homeLoaded ? homeItems.length : ids().length);
 function showNew() {
+  const how = $('#how'); if (how) how.hidden = !!haveHome();
   const open = !haveHome() || newOpen;
   $('#newBox').hidden = !open;
   $('#newBtn').hidden = open;
@@ -1864,6 +1885,7 @@ async function createPlan() {
   };
   try {
     $('#create').disabled = true;
+    const src = lsGet(SRC_KEY); if (src) data.src = src;
     const ref = await addDoc(collection(db, 'plans'), data);
     remember(ref.id);
     $('#npTitle').value = ''; $('#npOrg').value = ''; $('#npPeople').value = ''; $('#npNote').value = '';
@@ -1903,6 +1925,7 @@ function setupHome() {
 
 /* ---------- arranque ---------- */
 async function boot() {
+  captureSource();
   const ok = firebaseConfig && firebaseConfig.apiKey && String(firebaseConfig.apiKey).indexOf('PEGAR') === -1;
   if (!ok) { $('#setup').hidden = false; showFooter(); return; }
   setupHome();
