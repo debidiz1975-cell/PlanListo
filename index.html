@@ -644,6 +644,18 @@ function answeredAll(P, p) { return STAGES_ALL.every((s) => !P[s.k].options.leng
 function answeredCount(P, p) { return STAGES_ALL.filter((s) => P[s.k].options.length && stageAnswered(P, s.k, p)).length; }
 function votedAny(P, p) { return STAGES_ALL.some((s) => P[s.k].votes[p] && Object.keys(P[s.k].votes[p]).length); }
 
+// Recordatorio para quienes todavía no votaron: nombra a quienes faltan y lleva el enlace.
+function reminderText(P, waiting) {
+  return 'Faltan votar en «' + P.title + '»: ' + joinNames(waiting) + '. Son pocas preguntas y no hace falta instalar nada. Tocá el enlace y votá: ' + planLink(P.id);
+}
+function reminderBtn(P, waiting) {
+  return h('div', { class: 'actions' }, h('a', { class: 'btn wa', href: waUrl(reminderText(P, waiting)), target: '_blank', rel: 'noopener' }, 'Recordarles por WhatsApp'));
+}
+// Días que pasaron desde que se armó el plan (0 si no se sabe).
+function planAgeDays() {
+  try { const t = cur && cur.data && cur.data.createdAt; const ms = t && t.toMillis ? t.toMillis() : 0; return ms ? Math.floor((Date.now() - ms) / 86400000) : 0; } catch (e) { return 0; }
+}
+
 function statusBannerAll(P, who, isOrg) {
   const n = P.people.length, total = STAGES_ALL.filter((s) => P[s.k].options.length).length;
   if (P.stage === 'cerrado') return mkBanner('done', '✓ El plan quedó cerrado', ['Ya está todo decidido. Abajo ves el día, la hora y el lugar.']);
@@ -669,8 +681,12 @@ function statusBannerAll(P, who, isOrg) {
     if (!waiting.length) return canClose(P)
       ? mkBanner('done', 'Paso 4: cerrá el plan', ['✓ Votaron todos. Ya podés cerrar el plan: tocá el botón "Cerrar el plan", más abajo.'])
       : mkBanner('todo', '✓ Votaron todos', ['Con estos votos todavía no alcanza para cerrar: hacen falta al menos ' + minNeeded(P) + ' personas que puedan ir.', P.people.length > 2 ? 'Más abajo podés ver la mejor opción y cambiar el mínimo.' : 'Más abajo podés ver la mejor opción.']);
+    const age = planAgeDays();
     return mkBanner('done', 'Paso 3: esperá a que voten',
-      ['✓ Ya votaste todo. Faltan terminar de votar: ' + waiting.join(', ') + '.', 'Más abajo podés recordarles por WhatsApp. Cuando quieras, en el Paso 4 podés cerrar el plan, aunque falte alguien.']);
+      ['✓ Ya votaste todo. Faltan terminar de votar: ' + joinNames(waiting) + '.',
+       age >= 2 ? 'Hace ' + age + ' días que armaste el plan. Un recordatorio ayuda a que no se enfríe.' : 'Un recordatorio por WhatsApp ayuda a que voten más rápido.',
+       canClose(P) ? 'Si no querés esperar más, en el Paso 4 podés cerrar el plan aunque falte alguien.' : 'Todavía no alcanza para cerrar: faltan votos para llegar al mínimo de ' + minNeeded(P) + ' personas.'],
+      reminderBtn(P, waiting));
   }
   return mkBanner('done', '✓ ¡Listo, ya votaste todo!',
     ['No tenés que hacer nada más.', 'Cuando ' + P.organizer + ' cierre el plan, vas a ver acá el resultado con el día, la hora y el lugar. Volvé a entrar con este mismo enlace.',
@@ -706,15 +722,12 @@ function whoBlock(P, who, isOrg) {
   const st = P.people.map((p) => ({ p: p, s: whoStatus(P, p) }));
   const done = st.filter((x) => x.s.ok).length;
   const waiting = st.filter((x) => !x.s.ok && x.p !== who).map((x) => x.p);
-  const txt = 'Falta tu voto en ' + P.title + '. Son pocas preguntas, tocá el enlace y votá: ' + planLink(P.id);
   return h('section', { class: 'panel', 'aria-labelledby': 'wh' },
     h('h3', { id: 'wh' }, isOrg ? 'Paso 3: ¿Quién ya votó? ' + done + ' de ' + P.people.length : 'Terminaron de votar: ' + done + ' de ' + P.people.length),
     h('ul', { class: 'who' }, st.map((x) => h('li', { class: x.s.ok ? 'ok' : '' },
       x.p + (x.p === who ? ' (vos)' : ''), h('span', null, x.s.text)))),
-    isOrg && waiting.length
-      ? h('div', { class: 'actions' }, h('a', { class: 'btn wa', href: waUrl(txt), target: '_blank', rel: 'noopener' }, 'Recordarles por WhatsApp'))
-      : null,
-    isOrg && waiting.length ? h('p', { class: 'meta' }, 'El recordatorio es un mensaje con el enlace, para mandar al grupo.') : null);
+    isOrg && waiting.length ? reminderBtn(P, waiting) : null,
+    isOrg && waiting.length ? h('p', { class: 'meta' }, 'El mensaje nombra a quienes faltan y lleva el enlace. Podés mandarlo al grupo.') : null);
 }
 // Mínimo de personas que tienen que poder ir para poder cerrar el plan (nunca menos de 2).
 function defMin(n) { return Math.min(n, Math.max(2, Math.ceil(n / 2))); }
