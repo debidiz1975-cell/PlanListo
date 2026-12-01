@@ -200,6 +200,7 @@ details.panel>summary{cursor:pointer;font-family:var(--font-display);font-weight
 .dots button.on.voted{background:var(--good)}
 @media (prefers-reduced-motion: no-preference){button,.btn{transition:background .15s,color .15s}}
 </style>
+<noscript><style>footer.legal[hidden]{display:block}</style></noscript>
 </head>
 <body>
 <main>
@@ -296,7 +297,7 @@ details.panel>summary{cursor:pointer;font-family:var(--font-display);font-weight
   <div id="planView" class="stack" hidden></div>
   <div id="proView" class="stack" hidden></div>
   <div id="bizView" class="stack" hidden></div>
-  <footer class="legal">
+  <footer class="legal" hidden>
     <p>© 2026 PlanListo. Todos los derechos reservados.</p>
     <p>Versión de prueba. El nombre, el diseño y el código de PlanListo no pueden copiarse ni usarse sin autorización.</p>
     <p><a href="privacidad.html">Política de privacidad</a> · <a href="mailto:hola@planlisto.com.ar">hola@planlisto.com.ar</a></p>
@@ -371,7 +372,9 @@ let pendingDelete = null, pendingCancel = null;
 let kindPicked = null;
 let statusTimer = null;
 
+function showFooter() { const f = $('footer.legal'); if (f) f.hidden = false; }
 function fail(msg) {
+  showFooter();
   const el = $('#status');
   el.textContent = msg;
   clearTimeout(statusTimer);
@@ -1278,6 +1281,7 @@ function homeButton() {
 
 function renderPlan() {
   const box = $('#planView');
+  if (cur.data || cur.error || cur.missing) showFooter();
   const back = h('div', null, h('button', { type: 'button', class: 'link', onclick: () => go(null) }, '← Volver al inicio'));
   if (cur.error) { box.replaceChildren(back, h('p', { class: 'meta' }, 'No pudimos abrir este plan. Revisá que el enlace esté completo.')); return; }
   if (cur.missing) { box.replaceChildren(back, h('p', { class: 'meta' }, 'Este plan no existe o fue borrado.')); return; }
@@ -1607,7 +1611,13 @@ function renderHomeList() {
   showNew();
   const ab = $('#acctBox'); if (ab && !$('#home').hidden) ab.replaceChildren(accountPanel());
   const box = $('#plans');
-  if (!homeLoaded) { box.replaceChildren(h('p', { class: 'meta' }, 'Cargando tus planes…')); return; }
+  if (!homeLoaded) {
+    // Reservamos el lugar de las tarjetas para que, al cargar, nada se corra hacia abajo.
+    box.style.minHeight = (ids().length * 196) + 'px';
+    box.replaceChildren(h('p', { class: 'meta' }, 'Cargando tus planes…'));
+    return;
+  }
+  box.style.minHeight = '';
   box.replaceChildren.apply(box, homeItems.map((it) => {
     const d = it.d;
     const status = d.canceled ? 'Plan cancelado' : d.stage === 'cerrado' ? 'Plan cerrado' : (d.flow === 'todo' ? 'Votando' : 'Votando: ' + STAGES[stageIndex(d.stage)].q);
@@ -1672,6 +1682,7 @@ function render() {
   $('#planView').hidden = !inPlan;
   $('#proView').hidden = !proMode;
   $('#bizView').hidden = !bizMode;
+  if (!inPlan) showFooter();
   if (inPlan) renderPlan();
   if (proMode) renderProView();
   if (bizMode) renderBizView();
@@ -1893,12 +1904,12 @@ function setupHome() {
 /* ---------- arranque ---------- */
 async function boot() {
   const ok = firebaseConfig && firebaseConfig.apiKey && String(firebaseConfig.apiKey).indexOf('PEGAR') === -1;
-  if (!ok) { $('#setup').hidden = false; return; }
+  if (!ok) { $('#setup').hidden = false; showFooter(); return; }
   setupHome();
   // Mostramos la pantalla ya, sin esperar la conexión (que sigue en segundo plano).
   const first = new URLSearchParams(location.search);
   if (first.get('p') || first.get('pro') || first.get('comercios')) { $('#booting').hidden = false; }
-  else { $('#home').hidden = false; renderHomeList(); }
+  else { $('#home').hidden = false; renderHomeList(); showFooter(); }
   try {
     const [mApp, mCheck, mAuth, mStore] = await Promise.all([
       import(FB + 'firebase-app.js'), import(FB + 'firebase-app-check.js'),
