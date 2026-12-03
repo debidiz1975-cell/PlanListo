@@ -59,7 +59,7 @@ input[type=text],input[type=email],input[type=date],input[type=time],select,text
   background:var(--bg);border:2px solid var(--line);border-radius:10px;
 }
 input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.row{display:grid;grid-template-columns:1fr 150px;gap:10px}
+.row{display:grid;grid-template-columns:1fr 200px;gap:10px}
 @media (max-width:420px){.row{grid-template-columns:1fr}}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 @media (max-width:480px){.grid2{grid-template-columns:1fr}}
@@ -258,6 +258,10 @@ button.hq[aria-expanded=true]{background:var(--accent);border-color:var(--accent
 .hbox[hidden]{display:none!important}
 .hbox p{margin:0;flex:1 1 auto}
 button.hclose{flex:0 0 auto;min-height:40px;width:40px;padding:0;border:0;background:transparent;color:var(--muted);font-size:1.1rem}
+.warnbox{margin-top:8px;padding:12px 14px;border-radius:12px;border:2px solid var(--cta);background:var(--surface);color:var(--fg);font-size:1.05rem}
+.warnbox strong{color:var(--warn)}
+.casa-tip{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0;padding:10px 14px;border-radius:12px;background:var(--gold-bg);color:var(--gold-fg);font-size:1rem}
+.fixed-line{margin:0;padding:10px 14px;border-radius:12px;background:var(--good-bg);font-size:1rem}
 /* ---------- botones chicos: Volver y Cancelar ---------- */
 button.pillbtn{align-self:flex-start;min-height:48px;padding:8px 22px;border-radius:999px;border:2px solid var(--line);
   background:var(--surface);color:var(--accent);font-size:1rem;font-weight:700;gap:6px;
@@ -388,7 +392,7 @@ button.pillbtn:hover{border-color:var(--accent);background:var(--good-bg)}
           <div id="pk-zona" class="stack" style="gap:10px"></div>
           <div id="pk-lugar" class="stack" style="gap:10px"></div>
           <details class="opts">
-            <summary>Más opciones: presupuesto, mínimo y mensaje</summary>
+            <summary>Más opciones: presupuesto, mínimo y aclaraciones</summary>
             <div class="stack" style="margin-top:12px">
               <div id="pk-presupuesto" class="stack" style="gap:10px"></div>
               <div>
@@ -397,8 +401,8 @@ button.pillbtn:hover{border-color:var(--accent);background:var(--good-bg)}
                 <p class="note" style="margin-top:6px">Si pueden menos personas que este número, el plan no se puede cerrar.</p>
               </div>
               <div>
-                <label for="npNote">Algo extra para el grupo (opcional)</label>
-                <textarea id="npNote" rows="3" maxlength="300" placeholder="Por ejemplo: Cada uno lleva algo para compartir. Hay lugar para estacionar."></textarea>
+                <label for="npNote">Aclaraciones para el grupo (opcional)</label>
+                <textarea id="npNote" rows="3" maxlength="300" placeholder="Por ejemplo: Si es en casa, la dirección. Cada uno lleva algo para compartir."></textarea>
                 <p class="note" style="margin-top:6px">Lo van a ver todas las personas invitadas cuando abran el plan.</p>
               </div>
             </div>
@@ -501,8 +505,8 @@ function withHelp(titleEl, key, text, name) {
 }
 // Ayuda para quien vota, una por pregunta.
 const VOTE_HELP = {
-  cuando: 'Marcá cada fecha y horario: ❤️ Prefiero si es la que más te gusta, ✅ Puedo si te sirve y 🚫 No puedo si no llegás. Podés marcar varias. Las que dejes sin marcar no cuentan en contra.',
-  donde: 'Marcá cada tipo de lugar: ❤️ Ideal, ✅ Me sirve o 🚫 No quiero. Las que dejes sin marcar no cuentan en contra.',
+  cuando: 'Marcá cada fecha y horario: ❤️ Prefiero si es la que más te gusta, ✅ Puedo si te sirve y 🚫 No puedo si no llegás. Podés marcar varias.',
+  donde: 'Marcá cada tipo de lugar: ❤️ Ideal, ✅ Me sirve o 🚫 No quiero.',
   zona: 'Marcá cada barrio o zona según te quede: ❤️ Ideal, ✅ Me sirve o 🚫 No voy hasta ahí.',
   presupuesto: 'Marcá cuánto te viene bien gastar: ❤️ Ideal, ✅ Me sirve o 🚫 No me da.',
   lugar: 'Pasá de un lugar a otro con Anterior y Siguiente (o deslizando con el dedo) y marcá cada uno: ❤️ Ideal, ✅ Me sirve o 🚫 No quiero.'
@@ -704,8 +708,16 @@ async function setLevel(P, k, who, optId, lvl) {
   if (mine[optId] === lvl) delete mine[optId]; else mine[optId] = lvl;
   const data = { name: who, updatedAt: serverTimestamp() };
   data[k] = { r: P[k].round, v: mine };
+  const fields = ['name', 'updatedAt', k];
+  // Las preguntas con una sola opción no se muestran: cuentan como "Me sirve" para que el plan pueda cerrarse.
+  STAGES_ALL.forEach((s) => {
+    if (s.k !== k && isFixed(P, s.k) && !stageAnswered(P, s.k, who)) {
+      const v = {}; v[P[s.k].options[0].id] = 'si';
+      data[s.k] = { r: P[s.k].round, v: v }; fields.push(s.k);
+    }
+  });
   try {
-    await setDoc(doc(db, 'plans', P.id, 'votes', 'v' + idx), data, { mergeFields: ['name', 'updatedAt', k] });
+    await setDoc(doc(db, 'plans', P.id, 'votes', 'v' + idx), data, { mergeFields: fields });
   } catch (e) { fail('No pudimos guardar tu voto. Probá de nuevo.'); }
 }
 
@@ -1035,7 +1047,15 @@ function lugarCarousel(P, who, isOrg) {
 /* ---------- una pregunta por pantalla ---------- */
 let wizStep = null, wizMode = null, wizWho = null, wizMsg = '', wizAuto = false;
 const EMO = { pref: '❤️', si: '✅', tal: '🟡', no: '🚫' };
-function wizSteps(P) { return STAGES_ALL.filter((s) => P[s.k].options.length); }
+// Una pregunta con una sola opción ya está definida: no se vota (salvo la fecha, donde importa si cada uno puede).
+function isFixed(P, k) { return k !== 'cuando' && P[k].options.length === 1; }
+function wizSteps(P) { return STAGES_ALL.filter((s) => P[s.k].options.length && !isFixed(P, s.k)); }
+function fixedLine(P) {
+  const f = STAGES_ALL.filter((s) => P[s.k].options.length && isFixed(P, s.k));
+  if (!f.length) return null;
+  return h('p', { class: 'fixed-line' }, h('strong', null, 'Ya está definido: '),
+    f.map((s) => (s.k === 'lugar' ? 'Lugar' : STEPLABEL[s.k]) + ': ' + optName(s.k, P[s.k].options[0])).join(' · '));
+}
 function wizScroll() { requestAnimationFrame(() => { const e = $('#wiz'); if (e && e.scrollIntoView) e.scrollIntoView({ behavior: 'smooth', block: 'start' }); }); }
 function votingWizard(P, who, isOrg) {
   const steps = wizSteps(P);
@@ -1067,6 +1087,7 @@ function votingWizard(P, who, isOrg) {
     };
     return h('section', { class: 'panel', id: 'wiz' },
       h('h2', null, 'Tus respuestas'),
+    fixedLine(P),
       steps.map((st) => {
         const mine = (P[st.k].votes[who] || {});
         const parts = P[st.k].options.filter((o) => mine[o.id]).map((o) => optName(st.k, o) + ' ' + EMO[mine[o.id]]);
@@ -1088,6 +1109,7 @@ function votingWizard(P, who, isOrg) {
     h('p', { class: 'meta', style: 'margin:0;font-weight:700' }, 'Pregunta ' + (wizStep + 1) + ' de ' + steps.length),
     h('div', { class: 'prog', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(steps.length), 'aria-valuenow': String(wizStep + 1) },
       h('div', { style: 'width:' + Math.round(((wizStep + 1) / steps.length) * 100) + '%' })),
+    wizStep === 0 ? fixedLine(P) : null,
     withHelp(h('h2', null, st.q), 'v-' + k, VOTE_HELP[k] + (last ? VOTE_END : ''), st.q),
     k === 'lugar'
       ? h('p', { class: 'meta' }, 'Deslizá o usá los botones Anterior y Siguiente para ver cada lugar. Si al final se juntan en una casa, esta pregunta no se tiene en cuenta.')
@@ -1799,12 +1821,25 @@ function uniqNames(list, seed) {
   return out;
 }
 let minTouched = false;
+// Un "nombre" con 3 palabras o más (sin contar lo que va entre paréntesis) suele ser varias personas sin coma.
+function gluedNames() {
+  return splitNames($('#npPeople').value).filter((x) => x.replace(/\([^)]*\)/g, ' ').trim().split(/\s+/).length >= 3);
+}
+let gluedOk = '';
 function refreshPreview() {
   const box = $('#npPreview'); if (!box) return;
   const org = $('#npOrg').value.trim();
   const names = uniqNames(splitNames($('#npPeople').value), org ? [org] : []).slice(org ? 1 : 0);
-  if (!names.length) { box.textContent = ''; return; }
-  box.textContent = 'Vas a invitar a ' + names.length + (names.length === 1 ? ' persona: ' : ' personas: ') + names.join(', ') + '. Si algún nombre quedó mal, corregilo acá arriba.';
+  if (!names.length) { box.replaceChildren(); box.className = 'note'; return; }
+  const txt = 'Vas a invitar a ' + names.length + (names.length === 1 ? ' persona: ' : ' personas: ') + names.join(', ') + '.';
+  const glued = gluedNames();
+  if (glued.length) {
+    box.className = 'warnbox';
+    box.replaceChildren(h('strong', null, '¿Son varias personas? '), 'La app leyó “' + glued[0] + '” como una sola persona. Si son varias, separalas con coma. Por ejemplo: Hugo, Marta y Susana. ', h('br'), txt);
+  } else {
+    box.className = 'note';
+    box.textContent = txt + ' Si algún nombre quedó mal, corregilo acá arriba.';
+  }
 }
 function refreshMin() {
   refreshPreview();
@@ -1926,7 +1961,7 @@ function route() {
 }
 
 /* ---------- crear un plan ---------- */
-const BARRIOS = ['Agronomía','Almagro','Balvanera','Barracas','Belgrano','Boedo','Caballito','Chacarita','Coghlan','Colegiales','Constitución','Flores','Floresta','La Boca','La Paternal','Liniers','Mataderos','Monte Castro','Montserrat','Nueva Pompeya','Núñez','Palermo','Parque Avellaneda','Parque Chacabuco','Parque Chas','Parque Patricios','Puerto Madero','Recoleta','Retiro','Saavedra','San Cristóbal','San Nicolás','San Telmo','Vélez Sarsfield','Versalles','Villa Crespo','Villa del Parque','Villa Devoto','Villa General Mitre','Villa Lugano','Villa Luro','Villa Ortúzar','Villa Pueyrredón','Villa Real','Villa Riachuelo','Villa Santa Rita','Villa Soldati','Villa Urquiza'];
+const BARRIOS = ['Agronomía','Almagro','Balvanera','Barracas','Belgrano','Boedo','Caballito','Chacarita','Coghlan','Colegiales','Constitución','Flores','Floresta','La Boca','La Paternal','Liniers','Mataderos','Microcentro','Monte Castro','Montserrat','Nueva Pompeya','Núñez','Palermo','Parque Avellaneda','Parque Chacabuco','Parque Chas','Parque Patricios','Puerto Madero','Recoleta','Retiro','Saavedra','San Cristóbal','San Nicolás','San Telmo','Vélez Sarsfield','Versalles','Villa Crespo','Villa del Parque','Villa Devoto','Villa General Mitre','Villa Lugano','Villa Luro','Villa Ortúzar','Villa Pueyrredón','Villa Real','Villa Riachuelo','Villa Santa Rita','Villa Soldati','Villa Urquiza'];
 // Zonas de todo el país: primero se elige la provincia y después los barrios o localidades.
 // Las primeras de cada lista son las que se proponen por defecto. Con "Otro…" se puede escribir cualquier otro barrio o ciudad.
 const PROV_CABA = 'Ciudad de Buenos Aires (CABA)';
@@ -1960,7 +1995,7 @@ const PROVINCIAS = Object.keys(ZONAS);
 const ZONA_DEF = {}; PROVINCIAS.forEach((p) => { ZONA_DEF[p] = p === PROV_CABA ? DEFAULTS.zona.slice() : ZONAS[p].slice(0, p === 'Buenos Aires (provincia)' ? 4 : 3); });
 let PROV = PROV_CABA;
 const CATALOG = {
-  donde: ['Casa', 'Restaurante', 'Bar', 'Café', 'Parrilla', 'Teatro', 'Cine', 'Club', 'Plaza o parque'],
+  donde: ['Casa', 'Restaurante', 'Bar', 'Boliche', 'Café', 'Parrilla', 'Teatro', 'Cine', 'Club', 'Plaza o parque'],
   presupuesto: ['$ Económico', '$$ Intermedio', '$$$ Especial']
 };
 const PICK = { donde: DEFAULTS.donde.slice(), zona: DEFAULTS.zona.slice(), presupuesto: DEFAULTS.presupuesto.slice() };
@@ -1992,6 +2027,13 @@ function renderPicker(k) {
     }
   }, h('option', { value: '' }, T.add), free.map((x) => h('option', { value: x }, x)), h('option', { value: '__otro__' }, 'Otro…'));
   const kids = withHelp(h('span', { class: 'label' }, T.label), 'pk-' + k, PICK_HELP[k], T.label).concat([pills, sel]);
+  if (k === 'donde' && PICK.donde.some((x) => /^casa/i.test(x))) {
+    kids.push(h('p', { class: 'casa-tip' }, '🏠 Si se juntan en una casa, poné la dirección en las aclaraciones.',
+      h('button', { type: 'button', class: 'pillbtn', onclick: () => {
+        const d = document.querySelector('#wz3 details.opts'); if (d) d.open = true;
+        const n = $('#npNote'); if (n) { n.scrollIntoView({ behavior: 'smooth', block: 'center' }); n.focus({ preventScroll: true }); }
+      } }, 'Escribir la dirección')));
+  }
   if (k === 'zona') {
     // Antes de elegir los barrios o localidades, se elige la provincia.
     const prov = h('select', {
@@ -2086,6 +2128,7 @@ function peopleFromForm() {
   splitNames($('#npPeople').value).forEach((n) => { if (!people.some((p) => p.toLowerCase() === n.toLowerCase())) people.push(n); });
   return people;
 }
+function todayISO() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 function datesFromForm() {
   const dates = [];
   ['1', '2', '3', '4'].forEach((n) => {
@@ -2102,8 +2145,15 @@ function checkStep(n) {
     const people = peopleFromForm();
     if (people.length < 2) return { msg: 'Agregá al menos una persona invitada.', el: '#npPeople' };
     if (people.length > 40) return { msg: 'Son demasiadas personas: el máximo es 40.', el: '#npPeople' };
+    const v = $('#npPeople').value;
+    if (gluedNames().length && gluedOk !== v) { gluedOk = v; return { msg: 'Revisá los invitados: parece que hay varios nombres sin coma. Si está bien así, tocá Siguiente otra vez.', el: '#npPeople' }; }
   }
   if (n === 2 && !datesFromForm().length) return { msg: 'Elegí al menos una fecha posible.', el: '#d1' };
+  if (n === 2) {
+    const hoy = todayISO();
+    const i = ['1', '2', '3', '4'].find((x) => { const d = $('#d' + x).value; return d && d < hoy; });
+    if (i) return { msg: 'Una de las fechas ya pasó. Elegí una fecha de hoy en adelante.', el: '#d' + i };
+  }
   return null;
 }
 function wzNext() {
@@ -2180,6 +2230,7 @@ function setupHome() {
   $('#wzNext').addEventListener('click', wzNext);
   $('#newForm').addEventListener('input', () => { $('#formMsg').textContent = ''; });
   $('#wzBack').addEventListener('click', () => wzGo(Math.max(wzStep - 1, 1), true));
+  ['1', '2', '3', '4'].forEach((n) => { const el = $('#d' + n); if (el) el.min = todayISO(); });
   $('#moreDate').addEventListener('click', () => {
     const next = ['2', '3', '4'].filter((n) => $('#dr' + n).hidden)[0];
     if (!next) return;
