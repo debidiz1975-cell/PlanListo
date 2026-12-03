@@ -162,6 +162,8 @@ export function rankCombos(P, limit) {
       return { o: o, lv: voters.map(function (p) { return (P[k].votes[p] || {})[o.id]; }) };
     });
   });
+  // Una pregunta sin opciones (por ejemplo, el presupuesto que nadie tocó) no se vota: no suma ni resta.
+  ['cuando', 'donde', 'zona', 'presupuesto'].forEach(function (k) { if (!prep[k].length) prep[k] = [null]; });
   const isCasa = function (o) { return /^casa$/i.test(o.label || ''); };
   const list = [];
   let order = 0;
@@ -170,12 +172,12 @@ export function rankCombos(P, limit) {
       prep.zona.forEach(function (z) {
         prep.presupuesto.forEach(function (b) {
           let venues = [null];
-          if (!isCasa(d.o)) {
-            const m = prep.lugar.filter(function (l) { return l.o.zona === z.o.label; });
+          if (!d || !isCasa(d.o)) {
+            const m = z ? prep.lugar.filter(function (l) { return l.o.zona === z.o.label; }) : [];
             if (m.length) venues = m;
           }
           venues.forEach(function (l) {
-            const parts = l ? [c, d, z, b, l] : [c, d, z, b];
+            const parts = [c, d, z, b, l].filter(Boolean);
             let can = 0, score = 0, prefs = 0;
             const cant = [];
             for (let i = 0; i < voters.length; i++) {
@@ -190,7 +192,7 @@ export function rankCombos(P, limit) {
             list.push({
               order: order++, can: can, cant: cant, score: score, prefs: prefs, voters: voters.length,
               pct: Math.round((score / (3 * voters.length * parts.length)) * 100),
-              ids: { cuando: c.o.id, donde: d.o.id, zona: z.o.id, presupuesto: b.o.id, lugar: l ? l.o.id : null }
+              ids: { cuando: c ? c.o.id : null, donde: d ? d.o.id : null, zona: z ? z.o.id : null, presupuesto: b ? b.o.id : null, lugar: l ? l.o.id : null }
             });
           });
         });

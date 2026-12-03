@@ -702,6 +702,8 @@ async function upd(fields) {
 }
 
 async function setLevel(P, k, who, optId, lvl) {
+  // Si la persona está votando, no la mandamos sola al resumen: pasa cuando ella toca "Ver mis respuestas".
+  wizAuto = false;
   const idx = P.people.indexOf(who);
   if (idx < 0) return;
   const mine = Object.assign({}, P[k].votes[who] || {});
@@ -1155,7 +1157,7 @@ function comboLines(P, c) {
   const nm = (k) => { const x = optById(P, k, c.ids[k]); return x ? x.label : ''; };
   return [
     (o ? cap(dateLong(o)) + ' — ' + o.time + ' hs' : ''),
-    nm('zona') + ' · ' + nm('donde') + (c.ids.lugar ? ' · ' + nm('lugar') : '') + ' · ' + nm('presupuesto')
+    [nm('zona'), nm('donde'), c.ids.lugar ? nm('lugar') : '', nm('presupuesto')].filter(Boolean).join(' · ')
   ];
 }
 function rankingBlock(P) {
@@ -2008,7 +2010,7 @@ const showOtro = { donde: false, zona: false, presupuesto: false };
 const PICK_HELP = {
   donde: 'Elegí qué tipos de lugar le proponés al grupo: casa, restaurante, bar, café… Tocá la ✕ para sacar los que no quieras y usá la lista de abajo para sumar otros.',
   zona: 'Elegí los barrios o localidades donde se pueden juntar. Los que vienen marcados son un ejemplo: sacá los que no sirvan con la ✕ y sumá los tuyos con la lista. Si no está el que buscás, elegí “Otro…” y escribilo.',
-  presupuesto: 'Más o menos cuánto quieren gastar. Si no sabés, dejá las 3 opciones y que vote el grupo.'
+  presupuesto: 'Si lo dejás como está, el grupo no vota el presupuesto. Si querés que lo voten, sacá con la ✕ las opciones que no sirvan o sumá otras. Si dejás una sola, se muestra como dato y no se vota.'
 };
 
 function renderPicker(k) {
@@ -2071,7 +2073,7 @@ function renderPlaces() {
   for (let i = PLACES.length - 1; i >= 0; i--) if (PICK.zona.indexOf(PLACES[i].zona) < 0) PLACES.splice(i, 1);
   const kids = withHelp(h('span', { class: 'label' }, '¿Querés proponer lugares? (opcional)'), 'pk-lugar',
     'Si ya tienen un lugar en mente, escribí el nombre, elegí en qué zona queda y tocá “Agregar lugar”. Si no, dejalo vacío.', 'proponer lugares').concat([
-    h('p', { class: 'meta', style: 'margin:0' }, 'Si no proponés ninguno, el grupo vota solo cuándo, dónde, zona y presupuesto.')]);
+    h('p', { class: 'meta', style: 'margin:0' }, 'Si no proponés ninguno, el grupo vota solo cuándo, dónde y zona.')]);
   if (PLACES.length) {
     kids.push(h('div', { class: 'picked' }, PLACES.map((p, i) =>
       h('span', { class: 'pill' }, p.name + ' · ' + p.zona,
@@ -2092,6 +2094,12 @@ function renderPlaces() {
     kids.push(inp, sel, h('button', { type: 'button', class: 'ghost', onclick: add }, 'Agregar lugar'));
   }
   box.replaceChildren.apply(box, kids);
+}
+// El presupuesto solo se vota si quien organiza lo cambió en "Más opciones".
+function presOptions() {
+  const p = PICK.presupuesto, d = DEFAULTS.presupuesto;
+  if (!p.length || (p.length === d.length && p.every((x, i) => x === d[i]))) return [];
+  return choiceOptions('presupuesto');
 }
 function choiceOptions(k) {
   const list = PICK[k].length ? PICK[k] : DEFAULTS[k];
@@ -2189,7 +2197,7 @@ async function createPlan() {
       cuando: { options: dates, round: 1 },
       donde: { options: choiceOptions('donde'), round: 1 },
       zona: { options: zonaOpts, round: 1 },
-      presupuesto: { options: choiceOptions('presupuesto'), round: 1 },
+      presupuesto: { options: presOptions(), round: 1 },
       lugar: { options: placeOptions(zonaOpts), round: 1 }
     },
     createdAt: serverTimestamp()
