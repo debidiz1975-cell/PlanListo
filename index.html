@@ -246,6 +246,29 @@ body.navidad .xmas-star{display:inline}
 .fiestas button{background:var(--cta);border-color:var(--cta);color:var(--cta-fg)}
 .kinds button.fiesta{border-color:var(--gold);background:var(--gold-bg);color:var(--gold-fg)}
 .kinds button.fiesta.sel{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+/* ---------- ayuda (?) al lado de cada pregunta ---------- */
+.qrow{display:flex;align-items:center;gap:10px}
+.qrow>label,.qrow>.label,.qrow>h2,.qrow>p{margin:0}
+.qrow>.wz-hint{flex:1 1 auto}
+button.hq{flex:0 0 auto;width:40px;height:40px;min-height:40px;padding:0;border-radius:50%;
+  border:2px solid var(--good);background:var(--good-bg);color:var(--accent);font-size:1.1rem;font-weight:800;line-height:1}
+button.hq[aria-expanded=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.hbox{display:flex;align-items:flex-start;gap:10px;margin-top:8px;padding:12px 14px;border-radius:12px;
+  background:var(--good-bg);border:1px solid var(--line);color:var(--fg);font-size:1.05rem;line-height:1.45}
+.hbox[hidden]{display:none!important}
+.hbox p{margin:0;flex:1 1 auto}
+button.hclose{flex:0 0 auto;min-height:40px;width:40px;padding:0;border:0;background:transparent;color:var(--muted);font-size:1.1rem}
+/* ---------- encabezado en PC: logo a la izquierda, lema a la derecha ---------- */
+@media (min-width:760px){
+  main>header{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:36px}
+  main>header .guirnalda{grid-column:1/-1}
+  .brand svg{width:88px;height:88px}
+  h1{font-size:3rem}
+  .tagline{border-left:3px solid var(--line);padding:6px 0 6px 32px}
+  .tagline .lead{margin:0;font-family:var(--font-display);font-size:1.75rem;font-weight:700;line-height:1.2;color:var(--accent)}
+  .tagline .note{font-size:1.05rem;margin-top:8px!important}
+  .tagline .l2{display:block;color:var(--cta-text)}
+}
 </style>
 <noscript><style>footer.legal[hidden]{display:block}</style></noscript>
 </head>
@@ -278,8 +301,10 @@ body.navidad .xmas-star{display:inline}
         <h1 aria-label="PlanListo"><span class="w1">PLAN</span><span class="w2">LISTO</span></h1>
       </div>
     </a>
-    <p class="lead">Menos vueltas. Más encuentros.</p>
-    <p class="note" style="margin-top:2px">Una aplicación que logra que un grupo se ponga de acuerdo.</p>
+    <div class="tagline">
+      <p class="lead">Menos vueltas. <span class="l2">Más encuentros.</span></p>
+      <p class="note" style="margin-top:2px">Una aplicación que logra que un grupo se ponga de acuerdo.</p>
+    </div>
   </header>
 
   <p class="msg" id="status" role="alert"></p>
@@ -322,22 +347,26 @@ body.navidad .xmas-star{display:inline}
 
         <div class="wz-step" id="wz1">
           <div>
-            <label for="npTitle">Ponele nombre al plan</label>
+            <div class="qrow"><label for="npTitle">Ponele nombre al plan</label><button type="button" class="hq" data-help="titulo" aria-label="Ayuda: Ponele nombre al plan" aria-expanded="false" aria-controls="hb-titulo">?</button></div>
+            <div class="hbox" id="hb-titulo" data-help="titulo" role="note" hidden><p>Un nombre corto para que el grupo lo reconozca. Por ejemplo: Cena de fin de año o Pádel del jueves.</p><button type="button" class="hclose" data-help="titulo" aria-label="Cerrar ayuda">✕</button></div>
             <input type="text" id="npTitle" maxlength="100" placeholder="Por ejemplo: Cena de fin de año">
           </div>
           <div>
-            <label for="npOrg">Tu nombre</label>
+            <div class="qrow"><label for="npOrg">Tu nombre</label><button type="button" class="hq" data-help="org" aria-label="Ayuda: Tu nombre" aria-expanded="false" aria-controls="hb-org">?</button></div>
+            <div class="hbox" id="hb-org" data-help="org" role="note" hidden><p>Es el nombre con el que el grupo te va a ver en la invitación.</p><button type="button" class="hclose" data-help="org" aria-label="Cerrar ayuda">✕</button></div>
             <input type="text" id="npOrg" autocomplete="given-name" placeholder="Por ejemplo: Pablo">
           </div>
           <div>
-            <label for="npPeople">¿A quiénes invitás? Separá los nombres con coma</label>
+            <div class="qrow"><label for="npPeople">¿A quiénes invitás? Separá los nombres con coma</label><button type="button" class="hq" data-help="invitados" aria-label="Ayuda: ¿A quiénes invitás? Separá los nombres con coma" aria-expanded="false" aria-controls="hb-invitados">?</button></div>
+            <div class="hbox" id="hb-invitados" data-help="invitados" role="note" hidden><p>Escribí los nombres separados por comas o por “y”. Por ejemplo: Ana, Luis y Marta. Abajo vas a ver cuántas personas invitás, así revisás que no falte nadie.</p><button type="button" class="hclose" data-help="invitados" aria-label="Cerrar ayuda">✕</button></div>
             <input type="text" id="npPeople" placeholder="Marta, Luis, Laura, Jorge">
             <p class="note" id="npPreview" style="margin-top:6px" aria-live="polite"></p>
           </div>
         </div>
 
         <div class="wz-step" id="wz2" hidden>
-          <p class="wz-hint">Elegí las fechas que te sirven. El grupo vota cuál le queda mejor.</p>
+          <div><div class="qrow"><p class="wz-hint">Elegí las fechas que te sirven. El grupo vota cuál le queda mejor.</p><button type="button" class="hq" data-help="cuando" aria-label="Ayuda" aria-expanded="false" aria-controls="hb-cuando">?</button></div>
+          <div class="hbox" id="hb-cuando" data-help="cuando" role="note" hidden><p>En cada opción elegí el día y también el horario: tocá la hora para cambiarla (viene puesta a las 21:00). Podés proponer una sola fecha o varias con “＋ Agregar otra fecha”; con varias, el grupo elige la que le sirve a más gente.</p><button type="button" class="hclose" data-help="cuando" aria-label="Cerrar ayuda">✕</button></div></div>
           <div class="stack" style="gap:10px">
             <div class="row" id="dr1"><input type="date" id="d1" aria-label="Fecha 1"><input type="time" id="t1" value="21:00" aria-label="Hora 1"></div>
             <div class="row" id="dr2" hidden><input type="date" id="d2" aria-label="Fecha 2"><input type="time" id="t2" value="21:00" aria-label="Hora 2"></div>
@@ -348,7 +377,8 @@ body.navidad .xmas-star{display:inline}
         </div>
 
         <div class="wz-step" id="wz3" hidden>
-          <p class="wz-hint">Elegí qué tipo de lugar y en qué zona. Si ya tenés lugares en mente, sumalos al final.</p>
+          <div><div class="qrow"><p class="wz-hint">Elegí qué tipo de lugar y en qué zona. Si ya tenés lugares en mente, sumalos al final.</p><button type="button" class="hq" data-help="dondepaso" aria-label="Ayuda" aria-expanded="false" aria-controls="hb-dondepaso">?</button></div>
+          <div class="hbox" id="hb-dondepaso" data-help="dondepaso" role="note" hidden><p>En este paso elegís dónde se juntan: primero el tipo de lugar (casa, restaurante, bar…), después tu provincia y por último los barrios o la zona. Si ya tienen un lugar en mente, lo sumás al final.</p><button type="button" class="hclose" data-help="dondepaso" aria-label="Cerrar ayuda">✕</button></div></div>
           <div id="pk-donde" class="stack" style="gap:10px"></div>
           <div id="pk-zona" class="stack" style="gap:10px"></div>
           <div id="pk-lugar" class="stack" style="gap:10px"></div>
@@ -436,6 +466,43 @@ function h(tag, attrs) {
   }
   return el;
 }
+
+/* Ayuda (?): se abre y se cierra ahí mismo. Se recuerda qué ayudas están abiertas
+   para que no se cierren solas cuando la pantalla se vuelve a dibujar. */
+const HELP_OPEN = new Set();
+function helpSync(key) {
+  const open = HELP_OPEN.has(key);
+  document.querySelectorAll('.hbox[data-help="' + key + '"]').forEach((b) => { b.hidden = !open; });
+  document.querySelectorAll('.hq[data-help="' + key + '"]').forEach((b) => { b.setAttribute('aria-expanded', open ? 'true' : 'false'); });
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest && e.target.closest('.hq, .hclose');
+  if (!b) return;
+  const key = b.getAttribute('data-help');
+  if (b.classList.contains('hq') && !HELP_OPEN.has(key)) HELP_OPEN.add(key); else HELP_OPEN.delete(key);
+  helpSync(key);
+  if (b.classList.contains('hclose')) { const q = document.querySelector('.hq[data-help="' + key + '"]'); if (q) q.focus(); }
+});
+// Devuelve [fila con el título y el botón ?, recuadro de ayuda].
+function withHelp(titleEl, key, text, name) {
+  const open = HELP_OPEN.has(key), id = 'hb-' + key;
+  return [
+    h('div', { class: 'qrow' }, titleEl,
+      h('button', { type: 'button', class: 'hq', 'data-help': key, 'aria-label': 'Ayuda' + (name ? ': ' + name : ''), 'aria-expanded': open ? 'true' : 'false', 'aria-controls': id }, '?')),
+    h('div', { class: 'hbox', id: id, 'data-help': key, role: 'note', hidden: !open },
+      h('p', null, text),
+      h('button', { type: 'button', class: 'hclose', 'data-help': key, 'aria-label': 'Cerrar ayuda' }, '✕'))
+  ];
+}
+// Ayuda para quien vota, una por pregunta.
+const VOTE_HELP = {
+  cuando: 'Marcá cada fecha y horario: ❤️ Prefiero si es la que más te gusta, ✅ Puedo si te sirve y 🚫 No puedo si no llegás. Podés marcar varias. Las que dejes sin marcar no cuentan en contra.',
+  donde: 'Marcá cada tipo de lugar: ❤️ Ideal, ✅ Me sirve o 🚫 No quiero. Las que dejes sin marcar no cuentan en contra.',
+  zona: 'Marcá cada barrio o zona según te quede: ❤️ Ideal, ✅ Me sirve o 🚫 No voy hasta ahí.',
+  presupuesto: 'Marcá cuánto te viene bien gastar: ❤️ Ideal, ✅ Me sirve o 🚫 No me da.',
+  lugar: 'Pasá de un lugar a otro con Anterior y Siguiente (o deslizando con el dedo) y marcá cada uno: ❤️ Ideal, ✅ Me sirve o 🚫 No quiero.'
+};
+const VOTE_END = ' Cuando termines, tocá “Ver mis respuestas” y después “Terminar”. Tu voto queda guardado y, cuando vote el grupo, la app elige la mejor opción.';
 
 const STAGES = [
   { k: 'cuando', q: '¿Cuándo?' },
@@ -1016,7 +1083,7 @@ function votingWizard(P, who, isOrg) {
     h('p', { class: 'meta', style: 'margin:0;font-weight:700' }, 'Pregunta ' + (wizStep + 1) + ' de ' + steps.length),
     h('div', { class: 'prog', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(steps.length), 'aria-valuenow': String(wizStep + 1) },
       h('div', { style: 'width:' + Math.round(((wizStep + 1) / steps.length) * 100) + '%' })),
-    h('h2', null, st.q),
+    withHelp(h('h2', null, st.q), 'v-' + k, VOTE_HELP[k] + (last ? VOTE_END : ''), st.q),
     k === 'lugar'
       ? h('p', { class: 'meta' }, 'Deslizá o usá los botones Anterior y Siguiente para ver cada lugar. Si al final se juntan en una casa, esta pregunta no se tiene en cuenta.')
       : h('p', { class: 'meta' }, 'Tocá un botón en las opciones que te importen. Las que dejes sin marcar no cuentan en contra.'),
@@ -1125,7 +1192,7 @@ function optionCard(P, k, x, who, best, showCounts) {
 
 function votingBlock(P, who) {
   const k = P.stage, n = P.people.length;
-  const kids = [h('h2', null, (stageIndex(k) + 1) + '. ' + STAGES[stageIndex(k)].q + (P[k].round > 1 ? ' (segunda ronda)' : ''))];
+  const kids = withHelp(h('h2', null, (stageIndex(k) + 1) + '. ' + STAGES[stageIndex(k)].q + (P[k].round > 1 ? ' (segunda ronda)' : '')), 'v-' + k, VOTE_HELP[k], STAGES[stageIndex(k)].q);
   const ev = evalStage(P, k);
   const best = bestOf(P, k);
   const tied = tiedOf(P, k);
@@ -1898,6 +1965,11 @@ const PICK_TEXT = {
   presupuesto: { label: 'Presupuesto', add: 'Agregar una opción…', other: 'Escribí la opción' }
 };
 const showOtro = { donde: false, zona: false, presupuesto: false };
+const PICK_HELP = {
+  donde: 'Elegí qué tipos de lugar le proponés al grupo: casa, restaurante, bar, café… Tocá la ✕ para sacar los que no quieras y usá la lista de abajo para sumar otros.',
+  zona: 'Elegí los barrios o localidades donde se pueden juntar. Los que vienen marcados son un ejemplo: sacá los que no sirvan con la ✕ y sumá los tuyos con la lista. Si no está el que buscás, elegí “Otro…” y escribilo.',
+  presupuesto: 'Más o menos cuánto quieren gastar. Si no sabés, dejá las 3 opciones y que vote el grupo.'
+};
 
 function renderPicker(k) {
   const box = $('#pk-' + k), T = PICK_TEXT[k], selId = 'pksel-' + k;
@@ -1914,7 +1986,7 @@ function renderPicker(k) {
       $('#' + selId).focus();
     }
   }, h('option', { value: '' }, T.add), free.map((x) => h('option', { value: x }, x)), h('option', { value: '__otro__' }, 'Otro…'));
-  const kids = [h('span', { class: 'label' }, T.label), pills, sel];
+  const kids = withHelp(h('span', { class: 'label' }, T.label), 'pk-' + k, PICK_HELP[k], T.label).concat([pills, sel]);
   if (k === 'zona') {
     // Antes de elegir los barrios o localidades, se elige la provincia.
     const prov = h('select', {
@@ -1923,7 +1995,8 @@ function renderPicker(k) {
         renderPicker('zona'); $('#pkprov').focus();
       }
     }, PROVINCIAS.map((p) => h('option', { value: p, selected: p === PROV }, p)));
-    kids.unshift(h('span', { class: 'label' }, '¿En qué provincia?'), prov);
+    kids.unshift.apply(kids, withHelp(h('span', { class: 'label' }, '¿En qué provincia?'), 'pk-prov',
+      'Primero elegí tu provincia. Así, la lista de abajo te muestra los barrios o localidades de ese lugar.', '¿En qué provincia?').concat([prov]));
   }
   if (showOtro[k]) {
     const inp = h('input', { type: 'text', id: 'pkin-' + k, placeholder: T.other, maxlength: '40', 'aria-label': T.other });
@@ -1949,8 +2022,9 @@ function renderPlaces() {
   const box = $('#pk-lugar');
   if (!box) return;
   for (let i = PLACES.length - 1; i >= 0; i--) if (PICK.zona.indexOf(PLACES[i].zona) < 0) PLACES.splice(i, 1);
-  const kids = [h('span', { class: 'label' }, '¿Querés proponer lugares? (opcional)'),
-    h('p', { class: 'meta', style: 'margin:0' }, 'Si no proponés ninguno, el grupo vota solo cuándo, dónde, zona y presupuesto.')];
+  const kids = withHelp(h('span', { class: 'label' }, '¿Querés proponer lugares? (opcional)'), 'pk-lugar',
+    'Si ya tienen un lugar en mente, escribí el nombre, elegí en qué zona queda y tocá “Agregar lugar”. Si no, dejalo vacío.', 'proponer lugares').concat([
+    h('p', { class: 'meta', style: 'margin:0' }, 'Si no proponés ninguno, el grupo vota solo cuándo, dónde, zona y presupuesto.')]);
   if (PLACES.length) {
     kids.push(h('div', { class: 'picked' }, PLACES.map((p, i) =>
       h('span', { class: 'pill' }, p.name + ' · ' + p.zona,
