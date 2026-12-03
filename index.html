@@ -107,6 +107,8 @@ button:disabled{opacity:.5;cursor:not-allowed}
 #newBox input:focus,#newBox select:focus,#newBox textarea:focus{border-color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 18%,transparent);outline:none}
 .wz-head{display:flex;flex-direction:column;gap:10px;padding-top:6px;border-top:1px solid var(--line)}
 .wz-count{margin:0;color:var(--muted);font-size:.95rem;font-weight:700}
+.wz-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+button.wz-x{min-height:40px;padding:4px 16px;font-size:.95rem}
 .wz-bar{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .wz-bar i{display:block;height:6px;border-radius:99px;background:var(--line);transition:background .25s}
 .wz-bar i.done{background:var(--good)}
@@ -349,7 +351,8 @@ button.pillbtn:hover{border-color:var(--accent);background:var(--good-bg)}
 
       <div id="newForm" class="stack" hidden>
         <div class="wz-head">
-          <p class="wz-count" id="wzCount">Paso 1 de 3</p>
+          <div class="wz-top"><p class="wz-count" id="wzCount">Paso 1 de 3</p>
+            <button type="button" class="pillbtn wz-x" id="wzCancelTop">✕ Cancelar</button></div>
           <div class="wz-bar" id="wzBar" aria-hidden="true"><i class="now"></i><i></i><i></i></div>
           <h3 class="wz-title" id="wzTitle" tabindex="-1">Quiénes van</h3>
         </div>
@@ -1806,6 +1809,7 @@ function renderKinds() {
         kindPicked = x.k;
         if ($('#newForm').hidden) wzGo(1);
         $('#newForm').hidden = false;
+        $('#newCancel').hidden = false;
         $('#newBox').classList.add('picked');
         renderKinds();
         title.focus();
@@ -1861,7 +1865,7 @@ function showNew() {
   const open = !haveHome() || newOpen;
   $('#newBox').hidden = !open;
   $('#newBtn').hidden = open;
-  $('#newCancel').hidden = !haveHome();
+  $('#newCancel').hidden = !haveHome() && $('#newForm').hidden;
 }
 function renderHomeList() {
   const wrap = $('#mineWrap');
@@ -2170,6 +2174,20 @@ function wzNext() {
   wzGo(Math.min(wzStep + 1, 3), true);
 }
 
+// Deja el formulario de "nuevo plan" vacío, como recién abierto.
+function resetNewForm() {
+  $('#npTitle').value = ''; $('#npOrg').value = ''; $('#npPeople').value = ''; $('#npNote').value = '';
+  $('#formMsg').textContent = ''; gluedOk = '';
+  $('#newForm').hidden = true; kindPicked = null; newOpen = false; minTouched = false; refreshMin();
+  wzGo(1); wzResetDates(); $('#newBox').classList.remove('picked');
+  PLACES.length = 0;
+  PROV = PROV_CABA;
+  ['donde', 'zona', 'presupuesto'].forEach((k) => { PICK[k] = DEFAULTS[k].slice(); showOtro[k] = false; renderPicker(k); });
+  renderPlaces();
+  ['1', '2', '3', '4'].forEach((n) => { $('#d' + n).value = ''; $('#t' + n).value = '21:00'; });
+  const det = document.querySelector('#wz3 details.opts'); if (det) det.open = false;
+  renderKinds();
+}
 async function createPlan() {
   const msg = $('#formMsg');
   for (const n of [1, 2]) {
@@ -2207,15 +2225,7 @@ async function createPlan() {
     const src = lsGet(SRC_KEY); if (src) data.src = src;
     const ref = await addDoc(collection(db, 'plans'), data);
     remember(ref.id);
-    $('#npTitle').value = ''; $('#npOrg').value = ''; $('#npPeople').value = ''; $('#npNote').value = '';
-    $('#newForm').hidden = true; kindPicked = null; newOpen = false; minTouched = false; refreshMin();
-    wzGo(1); wzResetDates(); $('#newBox').classList.remove('picked');
-    PLACES.length = 0;
-    PROV = PROV_CABA;
-    ['donde', 'zona', 'presupuesto'].forEach((k) => { PICK[k] = DEFAULTS[k].slice(); showOtro[k] = false; renderPicker(k); });
-    renderPlaces();
-    ['1', '2', '3', '4'].forEach((n) => { $('#d' + n).value = ''; $('#t' + n).value = '21:00'; });
-    renderKinds();
+    resetNewForm();
     go(ref.id);
   } catch (e) {
     console.error('createPlan', e);
@@ -2253,10 +2263,13 @@ function setupHome() {
     newOpen = true; showNew();
     $('#newBox').scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
-  $('#newCancel').addEventListener('click', () => {
-    newOpen = false; kindPicked = null; $('#newForm').hidden = true; wzGo(1); $('#newBox').classList.remove('picked'); renderKinds(); showNew();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  });
+  const cancelNew = () => {
+    resetNewForm(); showNew();
+    if (haveHome()) window.scrollTo({ top: 0, behavior: 'smooth' });
+    else $('#newBox').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  $('#newCancel').addEventListener('click', cancelNew);
+  $('#wzCancelTop').addEventListener('click', cancelNew);
 }
 
 /* ---------- arranque ---------- */
