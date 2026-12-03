@@ -258,6 +258,11 @@ button.hq[aria-expanded=true]{background:var(--accent);border-color:var(--accent
 .hbox[hidden]{display:none!important}
 .hbox p{margin:0;flex:1 1 auto}
 button.hclose{flex:0 0 auto;min-height:40px;width:40px;padding:0;border:0;background:transparent;color:var(--muted);font-size:1.1rem}
+/* ---------- botones chicos: Volver y Cancelar ---------- */
+button.pillbtn{align-self:flex-start;min-height:48px;padding:8px 22px;border-radius:999px;border:2px solid var(--line);
+  background:var(--surface);color:var(--accent);font-size:1rem;font-weight:700;gap:6px;
+  box-shadow:0 1px 2px rgba(0,0,0,.06);transition:border-color .15s,background .15s}
+button.pillbtn:hover{border-color:var(--accent);background:var(--good-bg)}
 /* ---------- encabezado en PC: logo a la izquierda, lema a la derecha ---------- */
 @media (min-width:760px){
   main>header{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:36px}
@@ -407,7 +412,7 @@ button.hclose{flex:0 0 auto;min-height:40px;width:40px;padding:0;border:0;backgr
           <button type="button" id="create" hidden>Resolver una juntada →</button>
         </div>
       </div>
-      <button type="button" class="link" id="newCancel" hidden>Cancelar</button>
+      <button type="button" class="pillbtn" id="newCancel" hidden>✕ Cancelar</button>
     </section>
 
     <section class="stack" id="mineWrap" hidden aria-labelledby="t-mine">
@@ -1284,7 +1289,7 @@ let proJustSent = null;
 function renderProView() {
   const box = $('#proView');
   if (!box) return;
-  const back = h('div', null, h('button', { type: 'button', class: 'link', onclick: () => { if (history.length > 1) history.back(); else go(null); } }, '← Volver'));
+  const back = h('div', null, h('button', { type: 'button', class: 'pillbtn', onclick: () => { if (history.length > 1) history.back(); else go(null); } }, '← Volver'));
   const benefits = h('div', { class: 'pro' },
     h('span', { class: 'tag-promo', style: 'align-self:flex-start' }, 'Próximamente'),
     h('h2', null, 'PlanListo Pro'),
@@ -1332,7 +1337,7 @@ function goBiz() {
 function renderBizView() {
   const box = $('#bizView');
   if (!box) return;
-  const back = h('div', null, h('button', { type: 'button', class: 'link', onclick: () => go(null) }, '← Volver al inicio'));
+  const back = h('div', null, h('button', { type: 'button', class: 'pillbtn', onclick: () => go(null) }, '← Volver al inicio'));
   box.replaceChildren(back,
     h('section', { class: 'panel' },
       h('span', { class: 'tag-promo', style: 'align-self:flex-start' }, 'Próximamente'),
@@ -1487,7 +1492,7 @@ function homeButton() {
 function renderPlan() {
   const box = $('#planView');
   if (cur.data || cur.error || cur.missing) showFooter();
-  const back = h('div', null, h('button', { type: 'button', class: 'link', onclick: () => go(null) }, '← Volver al inicio'));
+  const back = h('div', null, h('button', { type: 'button', class: 'pillbtn', onclick: () => go(null) }, '← Volver al inicio'));
   if (cur.error) { box.replaceChildren(back, h('p', { class: 'meta' }, 'No pudimos abrir este plan. Revisá que el enlace esté completo.')); return; }
   if (cur.missing) { box.replaceChildren(back, h('p', { class: 'meta' }, 'Este plan no existe o fue borrado.')); return; }
   if (!cur.data) { box.replaceChildren(back, h('p', { class: 'meta' }, 'Cargando el plan…')); return; }
