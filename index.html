@@ -102,6 +102,30 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .steps li{border:2px solid var(--line);border-radius:99px;padding:6px 14px;font-weight:700;color:var(--muted);overflow-wrap:anywhere}
 .steps li.done{border-color:var(--good);color:var(--good);background:var(--good-bg)}
 .steps li.now{border-color:var(--accent);color:var(--accent)}
+#newBox{border-radius:20px;padding:24px 22px;gap:16px;box-shadow:0 1px 2px rgba(35,70,64,.06),0 14px 34px rgba(35,70,64,.09)}
+@media (prefers-color-scheme: dark){#newBox{box-shadow:0 1px 2px rgba(0,0,0,.3),0 14px 34px rgba(0,0,0,.35)}}
+#newBox input:focus,#newBox select:focus,#newBox textarea:focus{border-color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 18%,transparent);outline:none}
+.wz-head{display:flex;flex-direction:column;gap:10px;padding-top:6px;border-top:1px solid var(--line)}
+.wz-count{margin:0;color:var(--muted);font-size:.95rem;font-weight:700}
+.wz-bar{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.wz-bar i{display:block;height:6px;border-radius:99px;background:var(--line);transition:background .25s}
+.wz-bar i.done{background:var(--good)}
+.wz-bar i.now{background:var(--cta)}
+.wz-title{font-size:1.7rem;font-weight:800;outline:none;letter-spacing:-.005em}
+.wz-step{display:flex;flex-direction:column;gap:16px;min-width:0;animation:wzIn .22s ease-out}
+@keyframes wzIn{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
+.wz-hint{margin:0;color:var(--muted)}
+.wz-nav{display:flex;gap:12px;align-items:stretch}
+.wz-nav #wzNext,.wz-nav #create{flex:1}
+details.opts{border-top:1px solid var(--line);padding-top:6px}
+details.opts>summary{cursor:pointer;font-family:var(--font-display);font-weight:800;font-size:1.1rem;min-height:48px;display:flex;align-items:center;gap:8px}
+#newBox.picked .kinds button{min-height:46px;padding:6px 14px;font-size:1rem}
+.wz-nav.last{flex-direction:column-reverse}
+details.opts>summary{list-style:none}
+details.opts>summary::-webkit-details-marker{display:none}
+details.opts>summary::after{content:"＋";margin-left:auto;color:var(--muted);font-size:1.3rem;font-family:var(--font-body)}
+details.opts[open]>summary::after{content:"－"}
+@media (prefers-reduced-motion:reduce){.wz-step{animation:none}.wz-bar i{transition:none}}
 .how-t{font-size:1.15rem;margin:0 0 10px}
 .how{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
 .how li{display:flex;gap:12px;align-items:center;font-size:1.05rem;line-height:1.35}
@@ -250,44 +274,68 @@ details.panel>summary{cursor:pointer;font-family:var(--font-display);font-weight
       <div class="chips kinds" id="kinds"></div>
 
       <div id="newForm" class="stack" hidden>
-        <div>
-          <label for="npTitle">Ponele nombre al plan</label>
-          <input type="text" id="npTitle" maxlength="100" placeholder="Por ejemplo: Cena de fin de año">
+        <div class="wz-head">
+          <p class="wz-count" id="wzCount">Paso 1 de 3</p>
+          <div class="wz-bar" id="wzBar" aria-hidden="true"><i class="now"></i><i></i><i></i></div>
+          <h3 class="wz-title" id="wzTitle" tabindex="-1">Quiénes van</h3>
         </div>
-        <div>
-          <label for="npOrg">Tu nombre</label>
-          <input type="text" id="npOrg" autocomplete="given-name" placeholder="Por ejemplo: Pablo">
-        </div>
-        <div>
-          <label for="npPeople">¿A quiénes invitás? Separá los nombres con coma</label>
-          <input type="text" id="npPeople" placeholder="Marta, Luis, Laura, Jorge">
-          <p class="note" id="npPreview" style="margin-top:6px" aria-live="polite"></p>
-        </div>
-        <div>
-          <label for="npNote">Algo extra para el grupo (opcional)</label>
-          <textarea id="npNote" rows="3" maxlength="300" placeholder="Por ejemplo: Cada uno lleva algo para compartir. Hay lugar para estacionar."></textarea>
-          <p class="note" style="margin-top:6px">Lo van a ver todas las personas invitadas cuando abran el plan.</p>
-        </div>
-        <div>
-          <label for="npMin">¿Cuántas personas, como mínimo, tienen que poder ir?</label>
-          <select id="npMin"></select>
-          <p class="note" style="margin-top:6px">Si pueden menos personas que este número, el plan no se puede cerrar.</p>
-        </div>
-        <div id="pk-donde" class="stack" style="gap:10px"></div>
-        <div id="pk-zona" class="stack" style="gap:10px"></div>
-        <div id="pk-lugar" class="stack" style="gap:10px"></div>
-        <div id="pk-presupuesto" class="stack" style="gap:10px"></div>
-        <div>
-          <span class="label">¿Cuándo? Fechas posibles (al menos una)</span>
-          <div class="stack" style="gap:10px">
-            <div class="row"><input type="date" id="d1" aria-label="Fecha 1"><input type="time" id="t1" value="21:00" aria-label="Hora 1"></div>
-            <div class="row"><input type="date" id="d2" aria-label="Fecha 2"><input type="time" id="t2" value="21:00" aria-label="Hora 2"></div>
-            <div class="row"><input type="date" id="d3" aria-label="Fecha 3"><input type="time" id="t3" value="21:00" aria-label="Hora 3"></div>
-            <div class="row"><input type="date" id="d4" aria-label="Fecha 4"><input type="time" id="t4" value="21:00" aria-label="Hora 4"></div>
+
+        <div class="wz-step" id="wz1">
+          <div>
+            <label for="npTitle">Ponele nombre al plan</label>
+            <input type="text" id="npTitle" maxlength="100" placeholder="Por ejemplo: Cena de fin de año">
+          </div>
+          <div>
+            <label for="npOrg">Tu nombre</label>
+            <input type="text" id="npOrg" autocomplete="given-name" placeholder="Por ejemplo: Pablo">
+          </div>
+          <div>
+            <label for="npPeople">¿A quiénes invitás? Separá los nombres con coma</label>
+            <input type="text" id="npPeople" placeholder="Marta, Luis, Laura, Jorge">
+            <p class="note" id="npPreview" style="margin-top:6px" aria-live="polite"></p>
           </div>
         </div>
+
+        <div class="wz-step" id="wz2" hidden>
+          <p class="wz-hint">Elegí las fechas que te sirven. El grupo vota cuál le queda mejor.</p>
+          <div class="stack" style="gap:10px">
+            <div class="row" id="dr1"><input type="date" id="d1" aria-label="Fecha 1"><input type="time" id="t1" value="21:00" aria-label="Hora 1"></div>
+            <div class="row" id="dr2" hidden><input type="date" id="d2" aria-label="Fecha 2"><input type="time" id="t2" value="21:00" aria-label="Hora 2"></div>
+            <div class="row" id="dr3" hidden><input type="date" id="d3" aria-label="Fecha 3"><input type="time" id="t3" value="21:00" aria-label="Hora 3"></div>
+            <div class="row" id="dr4" hidden><input type="date" id="d4" aria-label="Fecha 4"><input type="time" id="t4" value="21:00" aria-label="Hora 4"></div>
+          </div>
+          <button type="button" class="ghost" id="moreDate">＋ Agregar otra fecha</button>
+        </div>
+
+        <div class="wz-step" id="wz3" hidden>
+          <p class="wz-hint">Elegí qué tipo de lugar y en qué zona. Si ya tenés lugares en mente, sumalos al final.</p>
+          <div id="pk-donde" class="stack" style="gap:10px"></div>
+          <div id="pk-zona" class="stack" style="gap:10px"></div>
+          <div id="pk-lugar" class="stack" style="gap:10px"></div>
+          <details class="opts">
+            <summary>Más opciones: presupuesto, mínimo y mensaje</summary>
+            <div class="stack" style="margin-top:12px">
+              <div id="pk-presupuesto" class="stack" style="gap:10px"></div>
+              <div>
+                <label for="npMin">¿Cuántas personas, como mínimo, tienen que poder ir?</label>
+                <select id="npMin"></select>
+                <p class="note" style="margin-top:6px">Si pueden menos personas que este número, el plan no se puede cerrar.</p>
+              </div>
+              <div>
+                <label for="npNote">Algo extra para el grupo (opcional)</label>
+                <textarea id="npNote" rows="3" maxlength="300" placeholder="Por ejemplo: Cada uno lleva algo para compartir. Hay lugar para estacionar."></textarea>
+                <p class="note" style="margin-top:6px">Lo van a ver todas las personas invitadas cuando abran el plan.</p>
+              </div>
+            </div>
+          </details>
+        </div>
+
         <p class="msg" id="formMsg" role="alert"></p>
-        <button type="button" id="create">Resolver una juntada →</button>
+        <div class="wz-nav">
+          <button type="button" class="ghost" id="wzBack" hidden>← Atrás</button>
+          <button type="button" id="wzNext">Siguiente →</button>
+          <button type="button" id="create" hidden>Resolver una juntada →</button>
+        </div>
       </div>
       <button type="button" class="link" id="newCancel" hidden>Cancelar</button>
     </section>
@@ -1595,7 +1643,9 @@ function renderKinds() {
         const title = $('#npTitle');
         if (!title.value.trim() || (prev && title.value === prev.title)) title.value = x.title;
         kindPicked = x.k;
+        if ($('#newForm').hidden) wzGo(1);
         $('#newForm').hidden = false;
+        $('#newBox').classList.add('picked');
         renderKinds();
         title.focus();
       }
@@ -1861,24 +1911,77 @@ function choiceOptions(k) {
   return list.map((l, i) => ({ id: k + i, label: l }));
 }
 
-async function createPlan() {
-  const msg = $('#formMsg');
-  const title = $('#npTitle').value.trim();
+/* ---------- formulario en 3 pasos ---------- */
+let wzStep = 1;
+const WZ_TITLES = [null, 'Quiénes van', 'Cuándo', 'Dónde'];
+const reduceMotion = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+function wzGo(n, focus) {
+  wzStep = n;
+  [1, 2, 3].forEach((i) => { const el = $('#wz' + i); if (el) el.hidden = i !== n; });
+  $('#wzCount').textContent = 'Paso ' + n + ' de 3';
+  $('#wzTitle').textContent = WZ_TITLES[n];
+  document.querySelectorAll('#wzBar i').forEach((el, i) => { el.className = i + 1 < n ? 'done' : i + 1 === n ? 'now' : ''; });
+  $('#wzBack').hidden = n === 1;
+  $('#wzNext').hidden = n === 3;
+  $('#create').hidden = n !== 3;
+  document.querySelector('.wz-nav').classList.toggle('last', n === 3);
+  $('#formMsg').textContent = '';
+  if (focus) {
+    $('#wzTitle').focus({ preventScroll: true });
+    $('#newBox').scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' });
+  }
+}
+function wzResetDates() {
+  ['2', '3', '4'].forEach((n) => { $('#dr' + n).hidden = true; });
+  $('#moreDate').hidden = false;
+}
+function peopleFromForm() {
   const org = $('#npOrg').value.trim();
-  const names = splitNames($('#npPeople').value);
-  const note = ($('#npNote').value || '').trim().slice(0, 300);
-  if (!title) { msg.textContent = 'Ponele un nombre al plan.'; $('#npTitle').focus(); return; }
-  if (!org) { msg.textContent = 'Escribí tu nombre.'; $('#npOrg').focus(); return; }
   const people = [org];
-  names.forEach((n) => { if (!people.some((p) => p.toLowerCase() === n.toLowerCase())) people.push(n); });
-  if (people.length < 2) { msg.textContent = 'Agregá al menos una persona invitada.'; $('#npPeople').focus(); return; }
-  if (people.length > 40) { msg.textContent = 'Son demasiadas personas: el máximo es 40.'; $('#npPeople').focus(); return; }
+  splitNames($('#npPeople').value).forEach((n) => { if (!people.some((p) => p.toLowerCase() === n.toLowerCase())) people.push(n); });
+  return people;
+}
+function datesFromForm() {
   const dates = [];
   ['1', '2', '3', '4'].forEach((n) => {
     const d = $('#d' + n).value;
     if (d) dates.push({ id: 'c' + dates.length, date: d, time: $('#t' + n).value || '21:00' });
   });
-  if (!dates.length) { msg.textContent = 'Elegí al menos una fecha posible.'; $('#d1').focus(); return; }
+  return dates;
+}
+// Devuelve null si el paso está completo, o { msg, el } con lo que falta.
+function checkStep(n) {
+  if (n === 1) {
+    if (!$('#npTitle').value.trim()) return { msg: 'Ponele un nombre al plan.', el: '#npTitle' };
+    if (!$('#npOrg').value.trim()) return { msg: 'Escribí tu nombre.', el: '#npOrg' };
+    const people = peopleFromForm();
+    if (people.length < 2) return { msg: 'Agregá al menos una persona invitada.', el: '#npPeople' };
+    if (people.length > 40) return { msg: 'Son demasiadas personas: el máximo es 40.', el: '#npPeople' };
+  }
+  if (n === 2 && !datesFromForm().length) return { msg: 'Elegí al menos una fecha posible.', el: '#d1' };
+  return null;
+}
+function wzNext() {
+  const r = checkStep(wzStep);
+  if (r) { $('#formMsg').textContent = r.msg; const el = $(r.el); if (el) el.focus(); return; }
+  wzGo(Math.min(wzStep + 1, 3), true);
+}
+
+async function createPlan() {
+  const msg = $('#formMsg');
+  for (const n of [1, 2]) {
+    const r = checkStep(n);
+    if (r) {
+      if (wzStep !== n) wzGo(n, true);
+      msg.textContent = r.msg; const el = $(r.el); if (el) el.focus();
+      return;
+    }
+  }
+  const title = $('#npTitle').value.trim();
+  const org = $('#npOrg').value.trim();
+  const note = ($('#npNote').value || '').trim().slice(0, 300);
+  const people = peopleFromForm();
+  const dates = datesFromForm();
   if (!uid) { msg.textContent = 'Todavía no hay conexión. Probá en unos segundos.'; return; }
   msg.textContent = '';
   const zonaOpts = choiceOptions('zona');
@@ -1903,6 +2006,7 @@ async function createPlan() {
     remember(ref.id);
     $('#npTitle').value = ''; $('#npOrg').value = ''; $('#npPeople').value = ''; $('#npNote').value = '';
     $('#newForm').hidden = true; kindPicked = null; newOpen = false; minTouched = false; refreshMin();
+    wzGo(1); wzResetDates(); $('#newBox').classList.remove('picked');
     PLACES.length = 0;
     PROV = PROV_CABA;
     ['donde', 'zona', 'presupuesto'].forEach((k) => { PICK[k] = DEFAULTS[k].slice(); showOtro[k] = false; renderPicker(k); });
@@ -1922,6 +2026,15 @@ function setupHome() {
   ['donde', 'zona', 'presupuesto'].forEach(renderPicker);
   renderPlaces();
   $('#create').addEventListener('click', createPlan);
+  $('#wzNext').addEventListener('click', wzNext);
+  $('#newForm').addEventListener('input', () => { $('#formMsg').textContent = ''; });
+  $('#wzBack').addEventListener('click', () => wzGo(Math.max(wzStep - 1, 1), true));
+  $('#moreDate').addEventListener('click', () => {
+    const next = ['2', '3', '4'].filter((n) => $('#dr' + n).hidden)[0];
+    if (!next) return;
+    $('#dr' + next).hidden = false; $('#d' + next).focus();
+    if (next === '4') $('#moreDate').hidden = true;
+  });
   $('#npPeople').addEventListener('input', refreshMin);
   $('#npOrg').addEventListener('input', refreshMin);
   $('#npMin').addEventListener('change', () => { minTouched = true; });
@@ -1931,7 +2044,7 @@ function setupHome() {
     $('#newBox').scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
   $('#newCancel').addEventListener('click', () => {
-    newOpen = false; kindPicked = null; $('#newForm').hidden = true; renderKinds(); showNew();
+    newOpen = false; kindPicked = null; $('#newForm').hidden = true; wzGo(1); $('#newBox').classList.remove('picked'); renderKinds(); showNew();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   });
 }
