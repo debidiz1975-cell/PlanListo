@@ -123,6 +123,9 @@ details.opts{border-top:1px solid var(--line);padding-top:6px}
 details.opts>summary{cursor:pointer;font-family:var(--font-display);font-weight:800;font-size:1.1rem;min-height:48px;display:flex;align-items:center;gap:8px}
 #newBox.picked .kinds button{min-height:46px;padding:6px 14px;font-size:1rem}
 .wz-nav.last{flex-direction:column-reverse}
+.wz-foot{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.wz-foot button.pillbtn{align-self:auto}
+.wz-foot:has(#newCancel[hidden]) #wzBack{display:none}
 details.opts>summary{list-style:none}
 details.opts>summary::-webkit-details-marker{display:none}
 details.opts>summary::after{content:"＋";margin-left:auto;color:var(--muted);font-size:1.3rem;font-family:var(--font-body)}
@@ -346,7 +349,7 @@ button.pillbtn:hover{border-color:var(--accent);background:var(--good-bg)}
 
     <section class="panel" id="newBox" aria-labelledby="t-kind" hidden>
       <h2 id="t-kind">Nuevo plan</h2>
-      <p class="meta" style="margin:0">¿Qué quieren resolver?</p>
+      <p class="meta" id="kindQ" style="margin:0">¿Qué quieren resolver?</p>
       <div class="chips kinds" id="kinds"></div>
 
       <div id="newForm" class="stack" hidden>
@@ -414,12 +417,14 @@ button.pillbtn:hover{border-color:var(--accent);background:var(--good-bg)}
 
         <p class="msg" id="formMsg" role="alert"></p>
         <div class="wz-nav">
-          <button type="button" class="ghost" id="wzBack" hidden>← Atrás</button>
           <button type="button" id="wzNext">Siguiente →</button>
           <button type="button" id="create" hidden>Resolver una juntada →</button>
         </div>
       </div>
-      <button type="button" class="pillbtn" id="newCancel" hidden>✕ Cancelar</button>
+      <div class="wz-foot">
+        <button type="button" class="pillbtn" id="wzBack" hidden>← Atrás</button>
+        <button type="button" class="pillbtn" id="newCancel" hidden>✕ Cancelar</button>
+      </div>
     </section>
 
     <section class="stack" id="mineWrap" hidden aria-labelledby="t-mine">
@@ -2123,6 +2128,7 @@ function wzGo(n, focus) {
   $('#wzBack').hidden = n === 1;
   $('#wzNext').hidden = n === 3;
   $('#create').hidden = n !== 3;
+  $('#kindQ').hidden = $('#kinds').hidden = n > 1;
   document.querySelector('.wz-nav').classList.toggle('last', n === 3);
   $('#formMsg').textContent = '';
   if (focus) {
