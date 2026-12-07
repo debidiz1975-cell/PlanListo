@@ -83,7 +83,7 @@ button.mini{min-height:44px;padding:6px 16px;font-size:.95rem}
 .whoami strong{color:var(--fg)}
 button.link{border:0;background:none;color:var(--muted);min-height:44px;text-decoration:underline;font-weight:400;padding:6px 8px;justify-content:flex-start}
 button.danger{border-color:var(--warn);background:var(--warn);color:var(--surface)}
-button.big{width:100%;min-height:64px;font-size:1.25rem}
+button.big,.btn.big{width:100%;min-height:64px;font-size:1.25rem}
 .more{border-top:2px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:2px}
 .more h2{font-size:1rem;color:var(--muted);margin:0 0 4px;font-weight:700}
 .statusline{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
@@ -569,6 +569,7 @@ let cur = null;               // plan abierto: { id, data, votes, unsubs, missin
 let homeItems = [];           // planes de "Tus planes"
 let pendingDelete = null, pendingCancel = null;
 let kindPicked = null;
+let justCreated = null;      // id del plan recién creado: muestra la pantalla "¿Y ahora qué?" una vez
 let statusTimer = null;
 
 function showFooter() { const f = $('footer.legal'); if (f) f.hidden = false; }
@@ -1526,6 +1527,21 @@ function homeButton() {
   return h('button', { type: 'button', class: 'ghost', style: 'width:100%', onclick: () => go(null) }, 'Ir al inicio (Tus planes)');
 }
 
+// Pantalla que ve quien organiza justo después de crear el plan: lo único que hay que hacer es mandarlo al grupo.
+function shareScreen(P) {
+  const link = planLink(P.id);
+  const n = P.people.length - 1;
+  return h('section', { class: 'panel', 'aria-labelledby': 'ls-t' },
+    h('h2', { id: 'ls-t' }, '✅ ¡Listo, ' + P.organizer + '! Tu plan está armado.'),
+    h('p', { class: 'meta', style: 'margin:0' }, '«' + P.title + '» · ' + n + (n === 1 ? ' persona invitada' : ' personas invitadas')),
+    h('p', { style: 'margin:0;font-weight:700;font-size:1.25rem' }, 'Ahora mandalo al grupo para que voten 👇'),
+    h('a', { class: 'btn big', href: waUrl(inviteText(P)), target: '_blank', rel: 'noopener', onclick: () => markInvited(P.id) }, 'Enviar por WhatsApp'),
+    h('div', { class: 'actions', style: 'justify-content:center' },
+      h('button', { type: 'button', class: 'ghost mini', onclick: (e) => { markInvited(P.id); copyText(link, e.currentTarget); } }, 'Copiar enlace')),
+    h('div', { class: 'delwrap', style: 'margin-top:6px;padding-top:12px;text-align:center' },
+      h('button', { type: 'button', class: 'link', style: 'align-self:center;justify-content:center', onclick: () => { justCreated = null; orgVotesOpen = null; render(); wizScroll(); } }, 'Después votá vos también')));
+}
+
 function renderPlan() {
   const box = $('#planView');
   if (cur.data || cur.error || cur.missing) showFooter();
@@ -1539,6 +1555,7 @@ function renderPlan() {
   let who = isOrg ? P.organizer : getWho(P.id);
   if (who && P.people.indexOf(who) < 0) who = '';
 
+  if (isOrg && justCreated === P.id && !P.canceled) { box.replaceChildren(back, shareScreen(P)); lastPlanShown = null; return; }
   const kids = [back];
   if (isOrg) {
     kids.push(h('div', null,
@@ -1961,6 +1978,7 @@ function render() {
   if (bizMode) renderBizView();
 }
 function go(id) {
+  if (id !== justCreated) justCreated = null;
   history.pushState({}, '', id ? '?p=' + id : location.pathname);
   route();
   window.scrollTo(0, 0);
@@ -2236,6 +2254,7 @@ async function createPlan() {
     const ref = await addDoc(collection(db, 'plans'), data);
     remember(ref.id);
     resetNewForm();
+    justCreated = ref.id;
     go(ref.id);
   } catch (e) {
     console.error('createPlan', e);
