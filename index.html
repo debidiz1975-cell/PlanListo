@@ -893,7 +893,7 @@ function statusBannerAll(P, who, isOrg) {
     const waiting = P.people.filter((p) => p !== who && !answeredAll(P, p));
     if (!waiting.length) return canClose(P)
       ? mkBanner('done', 'Paso 4: cerrá el plan', ['✓ Votaron todos. Ya podés cerrar el plan: tocá el botón "Cerrar el plan", más abajo.'])
-      : mkBanner('todo', '✓ Votaron todos', ['Con estos votos todavía no alcanza para cerrar: hacen falta al menos ' + minNeeded(P) + ' personas que puedan ir.', P.people.length > 2 ? 'Más abajo podés ver la mejor opción y cambiar el mínimo.' : 'Más abajo podés ver la mejor opción.']);
+      : mkBanner('todo', '✓ Votaron todos', ['Con estos votos todavía no alcanza para cerrar: hacen falta al menos ' + minNeeded(P) + ' personas que puedan ir.', P.people.length > 2 ? 'Más abajo, en el Paso 4, podés cambiar el mínimo.' : null]);
     const age = planAgeDays();
     return mkBanner('done', 'Paso 3: esperá a que voten',
       ['✓ Ya votaste todo. Faltan terminar de votar: ' + joinNames(waiting) + '.',
@@ -1631,12 +1631,10 @@ function renderPlan() {
         kids.push(det);
         kids.push(whoBlock(P, who, true));
         kids.push(peopleEditor(P));
-        kids.push(bestBlock(P));
         kids.push(closePanel(P, who));
       } else {
         kids.push(votingWizard(P, who, false));
         if (who && answeredAll(P, who)) kids.push(whoBlock(P, who, false));
-        if (who && answeredAll(P, who)) { const rk = rankingBlock(P); if (rk) kids.push(rk); }
         kids.push(h('p', { class: 'meta' }, 'Cuando ' + P.organizer + ' cierre el plan, vas a ver el resultado.'));
         if (who && answeredAll(P, who)) { kids.push(proTeaser()); kids.push(homeButton()); }
       }
