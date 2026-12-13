@@ -168,6 +168,9 @@ details.opts[open]>summary::after{content:"－"}
 .banner p{margin:0;font-size:1.1rem}
 .banner.todo{border-color:var(--cta)}
 .banner.done{border-color:var(--good);background:var(--good-bg)}
+.banner.urgent{border-color:var(--warn);background:var(--warn);color:var(--on-sel)}
+.banner.urgent .b-title{font-size:1.45rem}
+.banner.urgent .btn{background:var(--on-sel);border-color:var(--on-sel);color:var(--warn)}
 .banner .actions{margin-top:6px}
 .chips{display:flex;flex-wrap:wrap;gap:10px}
 .chips button{background:transparent;color:var(--fg);border-color:var(--line)}
@@ -393,6 +396,7 @@ button.pillbtn:hover{border-color:var(--accent);background:var(--good-bg)}
             <div class="row" id="dr3" hidden><input type="date" id="d3" aria-label="Fecha 3"><input type="time" id="t3" value="21:00" aria-label="Hora 3"></div>
             <div class="row" id="dr4" hidden><input type="date" id="d4" aria-label="Fecha 4"><input type="time" id="t4" value="21:00" aria-label="Hora 4"></div>
           </div>
+          <p class="fixed-line" id="oneDateTip" role="status" hidden>¿Agregás otra opción? Es más fácil ponerse de acuerdo.</p>
           <button type="button" class="ghost" id="moreDate">＋ Agregar otra fecha</button>
         </div>
 
@@ -839,7 +843,7 @@ function statusBanner(P, who, isOrg) {
     const txt = 'Falta tu voto en ' + P.title + ' (' + q + '). Tocá el enlace y votá: ' + planLink(P.id);
     return mk('done', '✓ Ya votaste ' + q,
       ['Faltan votar: ' + waiting.join(', ') + '.', 'Cuando quieras podés cerrar la etapa, aunque falte alguien.'],
-      h('div', { class: 'actions' }, h('a', { class: 'btn wa', href: waUrl(txt), target: '_blank', rel: 'noopener' }, 'Recordarles por WhatsApp')));
+      h('div', { class: 'actions' }, h('a', { class: 'btn wa', href: waUrl(txt), target: '_blank', rel: 'noopener' }, 'Recordar por WhatsApp')));
   }
   return mk('done', '✓ ¡Listo, ya votaste!',
     ['No tenés que hacer nada más ahora.',
@@ -859,10 +863,27 @@ function votedAny(P, p) { return STAGES_ALL.some((s) => P[s.k].votes[p] && Objec
 
 // Recordatorio para quienes todavía no votaron: nombra a quienes faltan y lleva el enlace.
 function reminderText(P, waiting) {
-  return 'Faltan votar en «' + P.title + '»: ' + joinNames(waiting) + '. Son pocas preguntas y no hace falta instalar nada. Tocá el enlace y votá: ' + planLink(P.id);
+  return '¡Hola! Falta tu voto para «' + P.title + '» 🙌 Es rápido y no hace falta instalar nada: ' + planLink(P.id);
 }
 function reminderBtn(P, waiting) {
-  return h('div', { class: 'actions' }, h('a', { class: 'btn wa', href: waUrl(reminderText(P, waiting)), target: '_blank', rel: 'noopener' }, 'Recordarles por WhatsApp'));
+  return h('div', { class: 'actions' }, h('a', { class: 'btn wa', href: waUrl(reminderText(P, waiting)), target: '_blank', rel: 'noopener' }, 'Recordar por WhatsApp'));
+}
+// Fecha propuesta más próxima que todavía no pasó (en milisegundos), o null si ya pasaron todas.
+function nextDateMs(P) {
+  const now = Date.now();
+  const l = (P.cuando.options || []).map((o) => dateObj(o).getTime()).filter((t) => !isNaN(t) && t >= now);
+  return l.length ? Math.min.apply(null, l) : null;
+}
+// Aviso destacado para quien organiza: faltan 10 horas o menos y todavía hay gente sin votar.
+function urgentBanner(P, who) {
+  const t = nextDateMs(P);
+  if (t === null || t - Date.now() > 10 * 3600 * 1000) return null;
+  const waiting = P.people.filter((p) => p !== who && !answeredAll(P, p));
+  if (!waiting.length) return null;
+  const n = waiting.length;
+  return h('section', { class: 'banner urgent', role: 'alert' },
+    h('p', { class: 'b-title' }, '⏰ Faltan menos de 10 horas y todavía ' + (n === 1 ? 'no votó 1 persona' : 'no votaron ' + n + ' personas') + '. ¡Recordales!'),
+    reminderBtn(P, waiting));
 }
 // Días que pasaron desde que se armó el plan (0 si no se sabe).
 function planAgeDays() {
@@ -936,11 +957,12 @@ function whoBlock(P, who, isOrg) {
   const done = st.filter((x) => x.s.ok).length;
   const waiting = st.filter((x) => !x.s.ok && x.p !== who).map((x) => x.p);
   return h('section', { class: 'panel', 'aria-labelledby': 'wh' },
-    h('h3', { id: 'wh' }, isOrg ? 'Paso 3: ¿Quién ya votó? ' + done + ' de ' + P.people.length : 'Terminaron de votar: ' + done + ' de ' + P.people.length),
+    h('h3', { id: 'wh' }, isOrg ? 'Paso 3: ¿Quién ya votó?' : 'Terminaron de votar: ' + done + ' de ' + P.people.length),
+    isOrg ? h('p', { style: 'margin:0;font-weight:700' }, 'Votaron ' + done + ' de ' + P.people.length + (st.length - done ? '. Faltan: ' + joinNames(st.filter((x) => !x.s.ok).map((x) => (x.p === who ? 'vos' : x.p))) + '.' : '. ¡Votaron todos!')) : null,
     h('ul', { class: 'who' }, st.map((x) => h('li', { class: x.s.ok ? 'ok' : '' },
       x.p + (x.p === who ? ' (vos)' : ''), h('span', null, x.s.text)))),
     isOrg && waiting.length ? reminderBtn(P, waiting) : null,
-    isOrg && waiting.length ? h('p', { class: 'meta' }, 'El mensaje nombra a quienes faltan y lleva el enlace. Podés mandarlo al grupo.') : null);
+    isOrg && waiting.length ? h('p', { class: 'meta' }, 'Es un mensaje para el grupo: les recuerda votar y lleva el enlace.') : null);
 }
 // Mínimo de personas que tienen que poder ir para poder cerrar el plan (nunca menos de 2).
 function defMin(n) { return Math.min(n, Math.max(2, Math.ceil(n / 2))); }
@@ -1528,12 +1550,17 @@ function homeButton() {
 }
 
 // Pantalla que ve quien organiza justo después de crear el plan: lo único que hay que hacer es mandarlo al grupo.
+function planIsSoon(P) {
+  const now = Date.now();
+  return (P.cuando.options || []).some((o) => { const t = dateObj(o).getTime(); return !isNaN(t) && t >= now && t - now < 24 * 3600 * 1000; });
+}
 function shareScreen(P) {
   const link = planLink(P.id);
   const n = P.people.length - 1;
   return h('section', { class: 'panel', 'aria-labelledby': 'ls-t' },
     h('h2', { id: 'ls-t' }, '✅ ¡Listo, ' + P.organizer + '! Tu plan está armado.'),
     h('p', { class: 'meta', style: 'margin:0' }, '«' + P.title + '» · ' + n + (n === 1 ? ' persona invitada' : ' personas invitadas')),
+    planIsSoon(P) ? h('section', { class: 'banner todo', role: 'alert' }, h('p', { class: 'b-title' }, '⏰ Tu plan es muy pronto.'), h('p', null, 'Mandá el enlace ya para que el grupo llegue a votar.')) : null,
     h('p', { style: 'margin:0;font-weight:700;font-size:1.25rem' }, 'Ahora mandalo al grupo para que voten 👇'),
     h('a', { class: 'btn big', href: waUrl(inviteText(P)), target: '_blank', rel: 'noopener', onclick: () => markInvited(P.id) }, 'Enviar por WhatsApp'),
     h('div', { class: 'actions', style: 'justify-content:center' },
@@ -1557,6 +1584,7 @@ function renderPlan() {
 
   if (isOrg && justCreated === P.id && !P.canceled) { box.replaceChildren(back, shareScreen(P)); lastPlanShown = null; return; }
   const kids = [back];
+  if (isOrg && !P.canceled && P.stage !== 'cerrado') { const ub = urgentBanner(P, who); if (ub) kids.push(ub); }
   if (isOrg) {
     kids.push(h('div', null,
       h('h2', null, P.title),
@@ -2157,10 +2185,16 @@ function wzGo(n, focus) {
   $('#create').hidden = n !== 3;
   $('#kindQ').hidden = $('#kinds').hidden = n > 1;
   $('#formMsg').textContent = '';
+  updateDateTip();
   if (focus) {
     $('#wzTitle').focus({ preventScroll: true });
     $('#newBox').scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' });
   }
+}
+// Si hay una sola fecha cargada, sugerimos sumar otra (sin obligar).
+function updateDateTip() {
+  const tip = $('#oneDateTip'); if (!tip) return;
+  tip.hidden = !(wzStep === 2 && datesFromForm().length === 1);
 }
 function wzResetDates() {
   ['2', '3', '4'].forEach((n) => { $('#dr' + n).hidden = true; });
@@ -2281,7 +2315,7 @@ function setupHome() {
   renderPlaces();
   $('#create').addEventListener('click', createPlan);
   $('#wzNext').addEventListener('click', wzNext);
-  $('#newForm').addEventListener('input', () => { $('#formMsg').textContent = ''; });
+  $('#newForm').addEventListener('input', () => { $('#formMsg').textContent = ''; updateDateTip(); });
   $('#wzBack').addEventListener('click', () => wzGo(Math.max(wzStep - 1, 1), true));
   ['1', '2', '3', '4'].forEach((n) => { const el = $('#d' + n); if (el) el.min = todayISO(); });
   $('#moreDate').addEventListener('click', () => {
