@@ -854,7 +854,7 @@ const mkBanner = (cls, title, lines, extra) => h('section', { class: 'banner ' +
 // Las opciones que deja sin marcar suman 0 puntos, pero no cuentan como 🚫.
 function stageAnswered(P, k, p) { const v = (p && P[k].votes[p]) || {}; return Object.keys(v).length > 0; }
 function answeredAll(P, p) { return STAGES_ALL.every((s) => !P[s.k].options.length || stageAnswered(P, s.k, p)); }
-function answeredCount(P, p) { return STAGES_ALL.filter((s) => P[s.k].options.length && stageAnswered(P, s.k, p)).length; }
+function answeredCount(P, p) { return wizSteps(P).filter((s) => stageAnswered(P, s.k, p)).length; }
 function votedAny(P, p) { return STAGES_ALL.some((s) => P[s.k].votes[p] && Object.keys(P[s.k].votes[p]).length); }
 
 // Recordatorio para quienes todavía no votaron: nombra a quienes faltan y lleva el enlace.
@@ -870,7 +870,7 @@ function planAgeDays() {
 }
 
 function statusBannerAll(P, who, isOrg) {
-  const n = P.people.length, total = STAGES_ALL.filter((s) => P[s.k].options.length).length;
+  const n = P.people.length, total = wizSteps(P).length;
   if (P.stage === 'cerrado') return mkBanner('done', '✓ El plan quedó cerrado', ['Ya está todo decidido. Abajo ves el día, la hora y el lugar.']);
   if (!isOrg && !who) return mkBanner('todo', 'Paso 1: tocá tu nombre', ['Elegí tu nombre de la lista para empezar a votar. No tenés que instalar nada.']);
   if (isOrg && needsInvite(P, who)) {
@@ -886,7 +886,7 @@ function statusBannerAll(P, who, isOrg) {
     const c = answeredCount(P, who);
     return mkBanner('todo', 'Paso 2: votá vos',
       [isOrg ? '✓ Paso 1 listo: ya invitaste al grupo.' : null,
-       'Son ' + total + ' preguntas, una debajo de la otra. En cada una marcá lo que te parezca. Las opciones que dejes sin marcar no cuentan en contra.',
+       total === 1 ? 'Hay una sola pregunta. Marcá lo que te parezca. Las opciones que dejes sin marcar no cuentan en contra.' : 'Son ' + total + ' preguntas, una debajo de la otra. En cada una marcá lo que te parezca. Las opciones que dejes sin marcar no cuentan en contra.',
        c ? 'Ya respondiste ' + c + ' de ' + total + '. Seguí bajando.' : null]);
   }
   if (isOrg) {
@@ -926,9 +926,9 @@ function stripAll(P, who, isOrg) {
 let confirmClose = false;
 let orgVotesOpen = null;
 function whoStatus(P, p) {
-  const total = STAGES_ALL.filter((s) => P[s.k].options.length).length;
+  const total = wizSteps(P).length;
   if (answeredAll(P, p)) return { ok: true, text: '✓ Votó todo' };
-  if (votedAny(P, p)) { const c = answeredCount(P, p); return { ok: false, text: c ? 'Votó ' + c + ' de ' + total + ' preguntas' : 'Votó solo una parte' }; }
+  if (votedAny(P, p)) { const c = answeredCount(P, p); return { ok: false, text: c ? 'Votó ' + c + ' de ' + total + (total === 1 ? ' pregunta' : ' preguntas') : 'Votó solo una parte' }; }
   return { ok: false, text: 'Todavía no votó' };
 }
 function whoBlock(P, who, isOrg) {
@@ -1481,8 +1481,8 @@ function saveLinkBlock(P) {
   return h('section', { class: 'panel', 'aria-labelledby': 'sl' },
     h('h3', { id: 'sl' }, 'Guardá el enlace de tu plan'),
     h('p', { class: 'meta', style: 'margin:0' }, accountUser()
-      ? 'Con este enlace volvés a ver tu plan. Como guardaste tus planes con tu email, entrando con él lo ves como organizadora desde cualquier celular o computadora.'
-      : 'Con este enlace volvés a ver tu plan desde cualquier lugar. Para seguir organizándolo y poder cerrarlo, abrilo siempre desde el mismo navegador donde lo creaste, o guardá tus planes con tu email. Si lo abrís desde otro celular o navegador sin cuenta, lo vas a ver como invitada: podés ver y votar, pero no cerrarlo.'),
+      ? 'Con este enlace volvés a ver tu plan. Como guardaste tus planes con tu email, entrando con él lo ves como quien organiza desde cualquier celular o computadora.'
+      : 'Con este enlace volvés a ver tu plan desde cualquier lugar. Para seguir organizándolo y poder cerrarlo, abrilo siempre desde el mismo navegador donde lo creaste, o guardá tus planes con tu email. Si lo abrís desde otro celular o navegador sin cuenta, lo vas a ver como parte del grupo: podés ver y votar, pero no cerrarlo.'),
     h('div', { class: 'actions' },
       h('a', { class: 'btn wa', href: waUrl(txt), target: '_blank', rel: 'noopener' }, 'Mandármelo por WhatsApp'),
       h('button', { type: 'button', class: 'ghost', onclick: (e) => copyText(link, e.currentTarget) }, 'Copiar enlace')),
@@ -1832,6 +1832,7 @@ function renderKinds() {
         const title = $('#npTitle');
         if (!title.value.trim() || (prev && title.value === prev.title)) title.value = x.title;
         kindPicked = x.k;
+        newOpen = true;
         if ($('#newForm').hidden) wzGo(1);
         $('#newForm').hidden = false;
         $('#newCancel').hidden = true;
@@ -1887,7 +1888,7 @@ let homeLoaded = false;
 const haveHome = () => (homeLoaded ? homeItems.length : ids().length);
 function showNew() {
   const how = $('#how'); if (how) how.hidden = !!haveHome();
-  const open = !haveHome() || newOpen;
+  const open = !haveHome() || newOpen || !$('#newForm').hidden;
   $('#newBox').hidden = !open;
   $('#newBtn').hidden = open;
   $('#newCancel').hidden = !haveHome() || !$('#newForm').hidden;
@@ -2109,6 +2110,7 @@ function renderPlaces() {
       h('span', { class: 'pill' }, p.name + ' · ' + p.zona,
         h('button', { type: 'button', 'aria-label': 'Quitar ' + p.name, onclick: () => { PLACES.splice(i, 1); renderPlaces(); } }, '✕')))));
   }
+  if (PLACES.length === 1) kids.push(h('p', { class: 'fixed-line' }, h('strong', null, 'Un solo lugar: '), 'el grupo no va a votar el tipo de lugar ni la zona, porque queda definido ' + PLACES[0].name + ' (' + PLACES[0].zona + '). Si preferís que voten, sacá este lugar o sumá otro.'));
   if (!PICK.zona.length) { kids.push(h('p', { class: 'meta', style: 'margin:0' }, 'Primero elegí al menos una zona.')); box.replaceChildren.apply(box, kids); return; }
   if (PLACES.length < 8) {
     const inp = h('input', { type: 'text', id: 'plName', maxlength: '40', placeholder: 'Nombre del lugar', 'aria-label': 'Nombre del lugar' });
@@ -2231,7 +2233,9 @@ async function createPlan() {
   const dates = datesFromForm();
   if (!uid) { msg.textContent = 'Todavía no hay conexión. Probá en unos segundos.'; return; }
   msg.textContent = '';
-  const zonaOpts = choiceOptions('zona');
+  // Con un solo lugar propuesto, ese lugar (y su zona) ya está definido: el grupo vota solo las fechas.
+  const one = PLACES.length === 1 ? PLACES[0] : null;
+  const zonaOpts = one ? [{ id: 'zona0', label: one.zona }] : choiceOptions('zona');
   const data = {
     title: title, note: note, kind: kindPicked || 'otra', organizer: org, ownerUid: uid, people: people, provincia: PROV,
     minPeople: Math.max(2, Math.min(Number($('#npMin').value) || defMin(people.length), people.length)),
@@ -2239,7 +2243,7 @@ async function createPlan() {
     flow: 'todo', stage: 'votando', result: {},
     stages: {
       cuando: { options: dates, round: 1 },
-      donde: { options: choiceOptions('donde'), round: 1 },
+      donde: { options: one ? [] : choiceOptions('donde'), round: 1 },
       zona: { options: zonaOpts, round: 1 },
       presupuesto: { options: presOptions(), round: 1 },
       lugar: { options: placeOptions(zonaOpts), round: 1 }
