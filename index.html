@@ -1606,6 +1606,10 @@ function renderPlan() {
     kids.push(h('p', { class: 'whoami' }, 'Estás votando como ', h('strong', null, who),
       h('button', { type: 'button', class: 'ghost mini', onclick: () => { setWho(P.id, ''); render(); } }, 'No soy ' + who)));
   }
+  // Quien organiza no elige su nombre de la lista: vota siempre con el suyo.
+  if (isOrg && who && P.stage !== 'cerrado') {
+    kids.push(h('p', { class: 'whoami' }, 'Votás como ', h('strong', null, who), ' (quien organiza)'));
+  }
   kids.push(todo ? statusBannerAll(P, who, isOrg) : statusBanner(P, who, isOrg));
   if (!todo) kids.push(stepper(P));
   else { const sa = stripAll(P, who, isOrg); if (sa) kids.push(sa); }
